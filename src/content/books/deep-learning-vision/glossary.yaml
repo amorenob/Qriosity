@@ -33,3 +33,20 @@
   definition: "Reusing the same weights at every spatial position; the reason a conv layer's size is independent of image size."
 - term: equivariance
   definition: "Shift the input and the output shifts identically — a structural guarantee, not a learned behavior."
+
+- term: activation
+  definition: "The nonlinearity applied after a layer's weighted sum — the part that lets stacking produce more than a linear map."
+- term: saturation
+  definition: "A flat region of an activation where the derivative is ≈ 0; gradients passing through are annihilated."
+- term: vanishing gradient
+  definition: "Gradients shrinking geometrically as they propagate back through many layers, leaving early layers untrained."
+- term: dying relu
+  definition: "A ReLU unit whose input is always negative outputs 0 with 0 gradient — it can never recover."
+- term: softmax
+  definition: "Exponentiate each logit and normalize: turns a score vector into a probability distribution."
+- term: logit
+  definition: "A raw, unnormalized score emitted by the network's final layer, before softmax."
+- term: temperature
+  definition: "A divisor applied to logits before softmax: low T sharpens the distribution, high T flattens it."
+- term: gelu
+  definition: "Gaussian Error Linear Unit, x·Φ(x) — the smooth default of transformers."

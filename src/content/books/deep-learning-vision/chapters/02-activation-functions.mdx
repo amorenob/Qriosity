@@ -3,17 +3,163 @@ title: Activation functions
 part: 1
 order: 2
 summary: >-
-  Sigmoid, tanh, ReLU, GELU, SiLU shapes and derivatives, vanishing gradients across depth, and
-  softmax temperature.
+  Gradients must pass through an activation's derivative at every layer — compare sigmoid, tanh,
+  ReLU, GELU, SiLU, vanishing gradients through depth, and softmax temperature.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - ActivationExplorer
-  - GradientFlowMeter
-  - SoftmaxBars
-sources: []
-verified: false
+  - ActivationFigure
+  - GradientFlowFigure
+  - SoftmaxFigure
+sources:
+  - "Nair & Hinton, Rectified linear units improve restricted Boltzmann machines (2010)"
+  - "Glorot, Bordes & Bengio, Deep sparse rectifier neural networks (2011)"
+  - "Hendrycks & Gimpel, Gaussian error linear units (GELUs) (2016)"
+  - "Ramachandran, Zoph & Le, Searching for activation functions (Swish) (2017)"
+  - "Klambauer et al., Self-normalizing neural networks (SELU) (2017)"
+verified: true
+readingTime: "11 min"
 ---
 
-Sigmoid, tanh, ReLU, GELU, SiLU shapes and derivatives, vanishing gradients across depth, and softmax temperature.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import ActivationFigure from '@figures/deep-learning-vision/ActivationFigure';
+import GradientFlowFigure from '@figures/deep-learning-vision/GradientFlowFigure';
+import SoftmaxFigure from '@figures/deep-learning-vision/SoftmaxFigure';
+
+<Opening
+  eyebrow="Part 1 · Ch. 2"
+  title="Activation functions"
+  promise="The squashing function looks like the least important part of a neuron — one line of code, no parameters. But gradients must pass through its derivative at every layer, and that detail decided when deep learning became possible."
+  readingTime="11 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="activations">
+  <Step state={{ key: 'sigmoid' }}>
+    ## The gradient is the product
+
+    Training a network means sending an error signal backwards, layer by layer, telling each weight how to improve. At every layer the signal must squeeze through the <Term>activation</Term>'s slope at the point where it's operating. Slope near 1: the signal passes intact. Slope near 0: the signal dies right there — and every layer behind it learns nothing.
+
+    ### A zoo with one question
+
+    So the question to ask of any activation isn't "what shape is $f$?" but "what shape is $f'$?" The classic sigmoid looks innocent until you plot its derivative: a low bump peaking at 0.25, flat almost everywhere (<Term>saturation</Term>).
+  </Step>
+
+  <Step state={{ key: 'relu' }}>
+    ### ReLU changes the game
+
+    ReLU — embarrassingly simple, kinked, not even differentiable at zero — has a derivative that is exactly 1 across half its domain. That difference, compounded across dozens of layers, is everything.
+
+    <Callout kind="live" title="Try it yourself">
+      Flip through the activations in the figure with an eye on the dashed line ($f'$) and the shaded dead zones. Hover anywhere to read exact $f(x)$ and $f'(x)$ values.
+    </Callout>
+  </Step>
+
+  <Step state={{ key: 'gelu' }}>
+    <Depth level="mechanics">
+      ### The modern menagerie
+
+      Every post-ReLU activation is a patch for the dead zone: `LeakyReLU(x) = max(αx, x)` keeps slope $\alpha$ below zero; `ELU = e^x − 1` ($x < 0$) saturates smoothly at $-1$, centering means; <Term term="gelu">GELU</Term> $= x \cdot \Phi(x)$ weights $x$ by the Gaussian probability of "passing"; `SiLU = x·σ(x)` is its sigmoid-gated sibling. The smooth ones are non-monotonic with a small dip below zero — probe it in the figure — which empirically helps optimization. None of them carries parameters worth mentioning; all cost a transcendental per unit, which is why ReLU still rules latency-critical deployment.
+    </Depth>
+
+    <Depth level="deep">
+      ### Self-gating & search
+
+      Swish ($x \cdot \sigma(\beta x)$) wasn't designed — it was found by reinforcement-learning search over activation formulas (Ramachandran et al. 2017), and it independently rediscovered what GLU variants and LSTM gates already knew: multiplying a signal by a learned or input-dependent gate beats squashing it. GELU arrived from another direction entirely (stochastic regularization — expected value of randomly zeroing inputs by $\Phi(x)$), and converged on nearly the same curve. When two unrelated derivations meet at the same function, that's usually the signal it's the right one. The transformer era's gated MLPs (SwiGLU, GEGLU) push the pattern further: the activation *is* a gate.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Activation curves f(x) (solid) and derivatives f′(x) (dashed); shaded regions mark saturation (|f′| < 0.05).">
+    <ActivationFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="grad-flow">
+  <Step state={{ depth: 12, showSigmoid: true, showTanh: false, showRelu: true }}>
+    ## Death by flatness
+
+    Multiply 0.25 by itself twelve times and you get a number with seven zeros after the decimal point. That's the <Term>vanishing gradient</Term> problem in one sentence, and the figure shows it happening in a real network — same weights, same data, only the activation changed. ReLU has its own quieter failure: a unit pushed permanently into its flat negative half is <Term term="dying relu">dead</Term> — zero output, zero gradient, zero chance of recovery — which is why its descendants (Leaky ReLU, GELU, SiLU) all keep a faint pulse below zero.
+
+    <Depth level="mechanics">
+      ### Saturation, quantified
+
+      Backprop through $L$ layers multiplies, per layer, by the weight matrix transpose and the activation's derivative at the operating point:
+
+      $$\frac{\partial L}{\partial h_1} = \frac{\partial L}{\partial h_L} \prod_{\ell=1}^{L} W_\ell^\top \, \varphi'(z_\ell)$$
+
+      The product's norm grows or shrinks geometrically with depth. Sigmoid contributes a factor $\le 0.25$ per layer (its derivative's maximum) — guaranteed decay. `tanh` reaches 1 only exactly at zero, so it decays too, just slower. ReLU contributes exactly 1 for active units and 0 for inactive ones: gradients don't shrink, they just get masked. The flow meter is this equation, measured rather than derived.
+    </Depth>
+  </Step>
+
+  <Step state={{ depth: 20, showSigmoid: true, showTanh: true, showRelu: true }}>
+    <Predict
+      question="Increase depth from 12 to 20 layers with the same Xavier weights — roughly how much smaller does the sigmoid gradient at layer 1 become?"
+      options={["More than 1,000× smaller (geometric decay per layer)", "About half as large (linear decay)", "Roughly unchanged"]}
+      answer="More than 1,000× smaller (geometric decay per layer)"
+    >
+      Each additional sigmoid layer multiplies by at most 0.25, so 8 extra layers shrink the signal by at least $4^8 \approx 65{,}000\times$ — driving it off the bottom of the log chart.
+    </Predict>
+
+    <Depth level="deep">
+      ### Initialization interplay
+
+      An activation's statistics dictate its initialization. Xavier/Glorot init preserves variance for symmetric activations like `tanh`; ReLU halves the variance (it zeroes half its inputs), so He init compensates with a factor of 2 — get this wrong and activations collapse or explode before training begins (chapter 10 makes this interactive). Klambauer's SELU goes furthest: with a specific $(\alpha, \lambda)$ pair, activations provably converge to zero mean / unit variance through depth — normalization by construction, no BatchNorm needed. It never displaced ReLU + norm layers in practice, but it's the cleanest demonstration that *activation, init and normalization are one design problem*, not three.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Mean |∂L/∂h| per layer (log scale) through a randomly initialized MLP: identical weights, only the activation changes.">
+    <GradientFlowFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="softmax">
+  <Step state={{ z0: 2.0, z1: 1.1, z2: 0.2, z3: -1.2, temp: 1.0 }}>
+    ## Scores into beliefs
+
+    One activation lives only at the very end: <Term>softmax</Term> turns the network's raw class scores into a probability distribution — and a single <Term>temperature</Term> knob tunes how opinionated that distribution is, from timid to certain.
+
+    <Depth level="mechanics">
+      ### Softmax & temperature
+
+      $$\operatorname{softmax}(z)_i = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}}$$
+
+      Invariant to adding a constant to all <Term term="logit">logits</Term> (which is why implementations subtract the max for stability), sensitive only to their differences. Paired with cross-entropy, softmax has the gradient $p - y$ — clean, bounded, no saturation at the output.
+    </Depth>
+  </Step>
+
+  <Step state={{ z0: 2.0, z1: 1.1, z2: 0.2, z3: -1.2, temp: 3.5 }}>
+    ### Temperature as a confidence dial
+
+    Raising temperature to $T = 3.5$ flattens the peak and reveals the relative ranking among the runner-up classes; lowering $T \to 0$ collapses everything onto the single highest logit.
+
+    <Depth level="mechanics">
+      Temperature scales logit differences: distillation runs $T \approx 3\text{--}5$ so the teacher's "dark knowledge" (relative probabilities of wrong classes) survives into the student's targets.
+
+      <Callout kind="note" title="Choosing in practice">
+        CNN backbone → ReLU (or SiLU if you can afford it). Transformer → GELU, by convention strong enough to be a standard. Output layer → none (regression), sigmoid (binary / multi-label), softmax (single-label). Hidden sigmoids/tanh → legacy code or gates (LSTMs), nowhere else.
+      </Callout>
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Adjust raw class logits and temperature T to see softmax probabilities and Shannon entropy respond.">
+    <SoftmaxFigure client:visible />
+  </Figure>
+</Spread>
+
+<Remember>
+  Judge hidden activations by their derivative $f'$: sigmoid's flat tails kill gradients geometrically through depth, ReLU and its smooth modern variants (GELU, SiLU) keep gradient flow alive, and softmax + temperature turns final logits into calibrated probability distributions.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Nair & Hinton', title: 'Rectified linear units improve restricted Boltzmann machines', year: '2010' },
+    { author: 'Glorot, Bordes & Bengio', title: 'Deep sparse rectifier neural networks', year: '2011' },
+    { author: 'Hendrycks & Gimpel', title: 'Gaussian error linear units (GELUs)', year: '2016' },
+    { author: 'Ramachandran, Zoph & Le', title: 'Searching for activation functions (Swish)', year: '2017' },
+    { author: 'Klambauer et al.', title: 'Self-normalizing neural networks (SELU)', year: '2017' },
+  ]}
+/>
