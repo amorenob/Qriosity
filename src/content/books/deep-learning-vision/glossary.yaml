@@ -14,3 +14,22 @@
   definition: The output of applying a kernel across an input — one channel of activations.
 - term: dilation
   definition: Spacing inserted between kernel taps, enlarging the receptive field without adding parameters.
+
+- term: neuron
+  definition: "A weighted sum of inputs, plus a bias, passed through a nonlinearity. Geometrically: a hyperplane with a squashing function."
+- term: perceptron
+  definition: "Rosenblatt's 1958 learning machine — a single threshold neuron with a weight-update rule, and the ancestor of everything here."
+- term: mlp
+  definition: "Multi-Layer Perceptron: neurons stacked in fully-connected layers, each layer feeding the next through a nonlinearity."
+- term: hidden layer
+  definition: "Any layer between input and output. Its units learn intermediate features — lines that later layers combine into shapes."
+- term: universal approximation
+  definition: "A wide-enough single hidden layer can approximate any continuous function — existence guaranteed, learnability not."
+- term: decision boundary
+  definition: "The surface in input space where the model switches its predicted class."
+- term: inductive bias
+  definition: "The assumptions an architecture bakes in before seeing data — what it finds easy to learn."
+- term: weight sharing
+  definition: "Reusing the same weights at every spatial position; the reason a conv layer's size is independent of image size."
+- term: equivariance
+  definition: "Shift the input and the output shifts identically — a structural guarantee, not a learned behavior."

@@ -3,17 +3,171 @@ title: From neurons to networks
 part: 1
 order: 1
 summary: >-
-  Artificial neurons, decision boundaries, multi-layer perceptrons, universal approximation, and why
-  convolutions beat FC layers on images.
+  Build from a single neuron to a trained multi-layer network — and end at the question whose
+  answer is the convolutional network: what goes wrong when you feed an image to one?
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - NeuronPlayground
-  - MlpClassifier
-  - FcVsConv
-sources: []
-verified: false
+  - NeuronFigure
+  - MlpFigure
+  - FcVsConvFigure
+sources:
+  - "Rosenblatt, The perceptron: a probabilistic model for information storage (1958)"
+  - "Minsky & Papert, Perceptrons (1969)"
+  - "Rumelhart, Hinton & Williams, Learning representations by back-propagating errors (1986)"
+  - "Cybenko, Approximation by superpositions of a sigmoidal function (1989)"
+  - "LeCun et al., Gradient-based learning applied to document recognition (1998)"
+  - "Telgarsky, Benefits of depth in neural networks (2016)"
+verified: true
+readingTime: "13 min"
 ---
 
-Artificial neurons, decision boundaries, multi-layer perceptrons, universal approximation, and why convolutions beat FC layers on images.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import NeuronFigure from '@figures/deep-learning-vision/NeuronFigure';
+import MlpFigure from '@figures/deep-learning-vision/MlpFigure';
+import FcVsConvFigure from '@figures/deep-learning-vision/FcVsConvFigure';
+
+<Opening
+  eyebrow="Part 1 · Ch. 1"
+  title="From neurons to networks"
+  promise="Everything in deep learning unfolds from one humble unit: multiply, add, squash. Build from that single neuron to a trained multi-layer network — and see why images demand convolutions."
+  readingTime="13 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="neuron">
+  <Step state={{ w1: 0.4, w2: -0.8, b: 0.6 }}>
+    ## A neuron is a line
+
+    Strip away the mystique and an artificial <Term>neuron</Term> does three things: multiplies each input by a weight, adds them up (plus a bias), and squashes the result. That's it. The geometric payoff: in 2D the neuron draws a single straight line and answers "which side are you on?" — and learning means rotating and sliding that line until it separates the data.
+
+    <Depth level="mechanics">
+      ### The neuron, formalized
+
+      A <Term>neuron</Term> with inputs $x \in \mathbb{R}^n$, weights $w$, bias $b$ and nonlinearity $\varphi$ computes
+
+      $$\hat{y} = \varphi(w \cdot x + b)$$
+
+      The set where $w \cdot x + b = 0$ is a hyperplane with normal vector $w$; $\varphi$ (sigmoid in the figure, ReLU in practice) turns signed distance into activation. Without $\varphi$, stacking is pointless: a composition of linear maps is still linear — *the nonlinearity is what depth buys bending with*. Rosenblatt's <Term>perceptron</Term> learned this unit with a simple mistake-driven update; logistic regression (the trainable figure on the right) is the same geometry with a differentiable loss.
+    </Depth>
+  </Step>
+
+  <Step state={{ w1: 1.6, w2: 1.4, b: -0.1 }}>
+    <Callout kind="live" title="Try it yourself">
+      Drag `w₁` and `w₂` to tilt the line; drag `b` to slide it. Then press **Play** — gradient descent does the same dragging, automatically.
+    </Callout>
+
+    Even with the best straight line, a few points on the boundary stay ringed — and one neuron can only ever draw one straight line.
+  </Step>
+
+  <Figure slot="figure" caption="One logistic neuron σ(w·x + b) over two 2D point clouds; press Play to run gradient descent.">
+    <NeuronFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="mlp">
+  <Step state={{ dataset: 'xor', layers: 1, units: 3, act: 'tanh', lr: 1.5 }}>
+    ## Stacking bends the line
+
+    One line can't solve much — famously, it can't even separate "top-right and bottom-left vs the other two corners" (the XOR pattern). The fix is the <Term>MLP</Term>: give several neurons the same inputs (each draws its own line), then feed their answers to another neuron. The second layer isn't combining pixels anymore — it's combining *verdicts*, carving the plane into regions no single line could ever trace.
+
+    <Depth level="mechanics">
+      ### Depth composes features
+
+      A layer is just neurons in parallel: $h = \varphi(Wx + b)$ with $W \in \mathbb{R}^{m \times n}$. With ReLU, each <Term term="hidden layer">hidden unit</Term> folds the input space along its hyperplane; a depth-$L$ network composes folds, producing piecewise-linear functions whose number of linear regions grows *exponentially* with depth but only polynomially with width — the formal version of "depth is more efficient than width". Switch the activation to ReLU and watch the boundary turn into a visible patchwork of straight segments.
+    </Depth>
+
+    <Depth level="deep">
+      ### From XOR winter to depth
+
+      Minsky & Papert (1969) proved single-layer perceptrons can't represent XOR — a true statement about one layer that defunded the field for a decade, because no one knew how to train two. Backpropagation's popularization (Rumelhart, Hinton & Williams 1986) answered the training question; LeCun's convolutional LeNet (1989–98) added the vision priors; compute and data did the rest. The lesson worth keeping: the gap between "provably can't with one layer" and "works with two" was a *training algorithm*, not a representation — backpropagation is that algorithm.
+    </Depth>
+  </Step>
+
+  <Step state={{ dataset: 'spiral', layers: 3, units: 8, act: 'tanh', lr: 1.5 }}>
+    ## Capacity cuts both ways
+
+    More layers and units mean a bendier <Term>decision boundary</Term> — but a boundary that can bend around anything will happily bend around noise, memorizing the training points instead of the pattern. That tension (fitting vs generalizing) gets a whole chapter later; for now, notice in the figure how a big network's boundary develops strange private opinions in regions with no data.
+
+    <Callout kind="live" title="A real network, training live">
+      Pick **XOR** with 1 layer × 3 units and press **Play**. Then try **Spiral** — watch a small network fail, add layers and units, and watch it succeed. The boundary is computed by an actual MLP training in your tab.
+    </Callout>
+
+    <Depth level="mechanics">
+      ### Universal approximation
+
+      The <Term term="universal approximation">universal approximation theorem</Term> (Cybenko 1989, Hornik 1991): a single hidden layer with enough units can approximate any continuous function on a compact set to any accuracy. Read the fine print — "enough units" can be astronomically many, and the theorem says nothing about whether gradient descent will *find* the approximation, or whether it generalizes from finite data. It's an existence proof, not an engineering recipe; in practice depth + the right priors beat width + prayers.
+    </Depth>
+
+    <Depth level="deep">
+      ### What the theorem doesn't say
+
+      Universal approximation is about *representation*; learning adds two more hurdles — optimization (can SGD find good weights?) and generalization (do they transfer beyond the training set?). Barron (1993) quantified one corner: for functions with bounded Fourier spectrum, width-$n$ single-layer nets achieve `O(1/n)` error, evading the curse of dimensionality that dooms fixed basis expansions. Depth separations (Telgarsky 2016; Eldan & Shamir 2016) prove there exist functions a deep net expresses compactly that any shallow net needs exponential width to match — theory's blessing on what practitioners had already found empirically.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="A real 2D MLP trained live in-browser with full-batch gradient descent on binary cross-entropy.">
+    <MlpFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="fc-vs-conv">
+  <Step state={{ mode: 'fc', res: 224 }}>
+    ## Why images need a better idea
+
+    Now try to feed a photo to an MLP. A modest 224×224 image has ~50,000 pixels; connecting each to each unit of a same-sized layer needs *billions* of weights — and a cat learned in the top-left corner teaches the network nothing about cats in the bottom-right.
+
+    <Predict
+      question="If you double an image's width and height (4× the pixels), how does the parameter count of an image-to-image fully connected layer scale?"
+      options={["16× more parameters — it scales as (H·W)²", "4× more parameters — linearly with pixel count", "It stays constant"]}
+      answer="16× more parameters — it scales as (H·W)²"
+    >
+      Because every output pixel connects to every input pixel, multiplying `H·W` by 4 multiplies `(H·W)²` by 16 — whereas a 3×3 convolution stays at 10 parameters regardless of resolution.
+    </Predict>
+  </Step>
+
+  <Step state={{ mode: 'conv', res: 224 }}>
+    ### Locality and weight sharing
+
+    The convolution fixes both problems at once, by looking only at small neighborhoods and reusing the same weights everywhere.
+
+    <Depth level="mechanics">
+      ### Counting parameters
+
+      The case against MLPs for vision is arithmetic. An FC layer from an $H \times W$ image to an equal-sized feature map costs $(HW)^2$ weights — at 224×224 that's 2.5 *billion*, for one layer. A 3×3 conv costs $9 \cdot C_{\text{in}} \cdot C_{\text{out}}$, independent of resolution, because of <Term>weight sharing</Term>. And sharing buys more than economy: the layer is translation-<Term term="equivariance">equivariant</Term> by construction, so "what" decouples from "where" without spending any training data to learn it.
+
+      <Callout kind="note" title="A conv layer is a constrained FC layer">
+        Take the FC weight matrix, force most entries to zero (locality), and force the survivors to repeat across positions (sharing). Fewer free parameters = a smaller hypothesis space = a stronger prior. When the prior matches the data — and natural images are translation-statistical — you win on every axis: memory, compute, sample efficiency.
+      </Callout>
+    </Depth>
+
+    <Depth level="deep">
+      ### Inductive bias as theory
+
+      The no-free-lunch theorem says no learner beats another over *all* data distributions — performance comes entirely from how well an architecture's <Term>inductive bias</Term> matches its world. Convolution encodes stationarity and locality of natural images; that's why CNNs dominated the small-data era. Vision Transformers relax those priors (global attention, no built-in equivariance) and pay for it in data hunger — competitive only with enormous pretraining, at which point the weaker prior becomes a strength.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Hover any output cell to compare FC all-to-all connections against a 3×3 shared convolutional kernel, then scale resolution.">
+    <FcVsConvFigure client:visible />
+  </Figure>
+</Spread>
+
+<Remember>
+  A single neuron cuts space with one hyperplane; stacking nonlinear layers composes folds into arbitrary boundaries; and convolution constrains a dense layer with locality and weight sharing so vision scales without billions of redundant weights.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Rosenblatt', title: 'The perceptron: a probabilistic model for information storage', year: '1958' },
+    { author: 'Minsky & Papert', title: 'Perceptrons', year: '1969' },
+    { author: 'Rumelhart, Hinton & Williams', title: 'Learning representations by back-propagating errors', year: '1986' },
+    { author: 'Cybenko', title: 'Approximation by superpositions of a sigmoidal function', year: '1989' },
+    { author: 'LeCun et al.', title: 'Gradient-based learning applied to document recognition', year: '1998' },
+    { author: 'Telgarsky', title: 'Benefits of depth in neural networks', year: '2016' },
+  ]}
+/>
