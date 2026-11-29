@@ -163,3 +163,22 @@
   definition: "A reinforcement-learning search over augmentation policies; powerful but costly, later superseded in practice by RandAugment."
 - term: test-time augmentation
   definition: "Average predictions over several augmented copies of a test image to squeeze out a little extra accuracy."
+
+- term: initialization
+  definition: "The random starting values of the weights. Their scale decides whether activation and gradient variance survive depth — before any learning happens."
+- term: xavier
+  definition: "Glorot init: draw weights with variance 1/n (fan-in) so a symmetric activation preserves signal variance across layers."
+- term: he
+  definition: "Kaiming init: variance 2/n, the factor of 2 compensating for ReLU zeroing half its inputs."
+- term: transfer learning
+  definition: "Reusing a model pretrained on a large dataset as the starting point for a new, usually smaller, task."
+- term: fine-tuning
+  definition: "Continuing to train (some of) a pretrained model's weights on the new task, as opposed to using it as a fixed feature extractor."
+- term: linear probing
+  definition: "Freezing the whole backbone and training only a new linear head — the strongest, cheapest transfer baseline for small data."
+- term: self-supervised
+  definition: "Learning representations from unlabeled images by solving a pretext task — contrastive (SimCLR, MoCo), masked modeling (MAE), or self-distillation (DINO)."
+- term: distillation
+  definition: 'Training a small "student" to match a large "teacher" model&apos;s soft outputs — transferring knowledge into a cheaper network.'
+- term: catastrophic forgetting
+  definition: "When fine-tuning at too high a learning rate erases the useful pretrained features instead of adapting them."

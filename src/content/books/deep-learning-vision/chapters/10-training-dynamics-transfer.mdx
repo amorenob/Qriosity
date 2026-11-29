@@ -1,18 +1,143 @@
 ---
 title: Training dynamics & transfer
-part: 1
+part: 2
 order: 10
 summary: >-
-  Xavier and He initialization variance across depth, freezing vs fine-tuning backbones,
-  self-supervised pretraining, and reproducibility.
+  Xavier and He weight initialization variance preservation across depth, transfer learning and
+  fine-tuning freeze strategies, self-supervised pretraining, and distillation.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - InitVariance
-  - FineTuneStrategy
-sources: []
-verified: false
+  - InitVarianceFigure
+  - FineTuneFigure
+sources:
+  - "Glorot & Bengio, Understanding the difficulty of training deep feedforward nets (2010)"
+  - "He et al., Delving deep into rectifiers (He initialization) (2015)"
+  - "He et al., Rethinking ImageNet pre-training (2019)"
+  - "Chen et al., A simple framework for contrastive learning (SimCLR) (2020)"
+  - "He et al., Masked autoencoders are scalable vision learners (MAE) (2022)"
+verified: true
+readingTime: "12 min"
 ---
 
-Xavier and He initialization variance across depth, freezing vs fine-tuning backbones, self-supervised pretraining, and reproducibility.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import InitVarianceFigure from '@figures/deep-learning-vision/InitVarianceFigure';
+import FineTuneFigure from '@figures/deep-learning-vision/FineTuneFigure';
+
+<Opening
+  eyebrow="Part 2 · Ch. 10"
+  title="Training dynamics & transfer"
+  promise="Two questions bracket every training run: where do the weights start, and do they have to start from scratch at all? Initialization and transfer learning explain why modern vision rarely trains from zero."
+  readingTime="12 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="init-var">
+  <Step state={{ scheme: 'small', act: 'tanh' }}>
+    ## The first step matters
+
+    Before a network learns anything, someone has to fill its weights with random numbers. It sounds like a formality — but the *scale* of those numbers decides whether a deep net can train at all. Too small and the signal fades to nothing as it passes through the layers; too large and it blows up. <Term>Initialization</Term> is the art of picking the one scale that keeps the signal alive all the way down.
+  </Step>
+
+  <Step state={{ scheme: 'he', act: 'relu' }}>
+    ### Matching init to activation
+
+    Pick **He (2/n)** with **ReLU** (or **Xavier (1/n)** with **tanh**) and activation standard deviation stays steady near 1 all the way through 14 layers.
+
+    <Depth level="mechanics">
+      ### Initialization, exactly
+
+      Initialization picks the variance of the random weights so that activation variance is preserved layer to layer. For a layer with $n$ inputs, <Term>Xavier</Term>/Glorot uses $\operatorname{Var}(W) = 1/n$ (good for symmetric activations like `tanh`); <Term>He</Term>/Kaiming uses
+
+      $$\operatorname{Var}(W) = \frac{2}{n_{\text{in}}} \qquad (\text{He, for ReLU})$$
+
+      — the factor of 2 paying back the variance ReLU destroys by zeroing half its inputs. The figure is this equation, measured: push a standard-normal vector through 14 layers and watch the std hold near 1 for the matched init/activation pair, and vanish or explode otherwise.
+    </Depth>
+
+    <Depth level="deep">
+      ### Why init scaling works
+
+      Glorot & Bengio (2010) derived $1/n$ by demanding that both the forward activations and the backward gradients keep constant variance across layers; He et al. (2015) corrected the constant to $2/n$ for ReLU's rectified distribution, which is what finally let very deep plain CNNs train. The same accounting motivates residual connections and normalization: each is another way to keep the per-layer Jacobian near isometry, so signal and gradient neither vanish nor explode. Modern recipes lean on all three at once, which is why init alone matters less than it did in 2012 — but get it badly wrong and nothing else saves you.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Forward activation standard deviation across 14 random 64-wide layers for Small, Xavier, He, and Large init.">
+    <InitVarianceFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="fine-tune">
+  <Step state={{ cut: 5, logN: 2.6, customMask: null }}>
+    ## Standing on giants
+
+    The bigger idea is that you usually shouldn't start from random at all. A model pretrained on millions of images has already learned to see — edges and textures in its early layers, object parts in its late ones. <Term>Transfer learning</Term> reuses that: keep the pretrained backbone, attach a fresh head for your task, and either freeze the backbone or gently <Term term="fine-tuning">fine-tune</Term> it. The less data you have, the more you should freeze.
+
+    With only ~400 labeled images, <Term>linear probing</Term> (freezing the entire backbone and training only the 200K-parameter head) is fast, robust, and hard to overfit.
+  </Step>
+
+  <Step state={{ cut: 4, logN: 3.3, customMask: null }}>
+    ### Adapting deeper stages
+
+    As your dataset grows into the thousands or tens of thousands, thaw late stages first — and eventually the entire backbone — while keeping the learning rate gentle.
+
+    <Predict
+      question="Why is a lower learning rate critical when full fine-tuning a pretrained vision backbone?"
+      options={["A large learning rate causes catastrophic forgetting, wiping out useful pretrained features before the new head aligns", "Pretrained weights cannot receive gradients above 1e-3", "Fine-tuning skips backpropagation through the head"]}
+      answer="A large learning rate causes catastrophic forgetting, wiping out useful pretrained features before the new head aligns"
+    >
+      Random head weights produce huge noisy gradients on step 1; warming up with a small LR (or briefly freezing the backbone first) protects pretrained features from <Term>catastrophic forgetting</Term>.
+    </Predict>
+
+    <Depth level="mechanics">
+      ### Transfer & fine-tuning
+
+      The standard recipe: replace the classification head, then choose how much of the backbone to unfreeze. <Term>Linear probing</Term> trains only the head — fast, hard to overfit, the strongest baseline for a few hundred to a few thousand images. Full fine-tuning updates everything and wins when data is plentiful. In between, unfreeze the last stage(s). Two practical knobs: use a *lower* learning rate than from-scratch training (you're adapting, not rebuilding), and often a *discriminative* rate — smaller for early layers, larger near the head.
+
+      <Callout kind="note" title="Fine-tune gently">
+        The most common transfer failure is <Term>catastrophic forgetting</Term>: too high a learning rate wipes out the pretrained features before they can adapt. Warm up, use a small LR, and consider freezing for the first few epochs — then unfreeze.
+      </Callout>
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="ResNet-50 fine-tuning planner: click any stage to freeze or thaw, pick presets, and compare against dataset-size rules of thumb.">
+    <FineTuneFigure client:visible />
+  </Figure>
+</Spread>
+
+## Learning without labels
+
+Where do the pretrained weights themselves come from? Increasingly, from *unlabeled* images. <Term>Self-supervised</Term> methods invent a task that needs no human annotation — "are these two crops from the same photo?" (contrastive), or "fill in the 75% of patches I hid" (masked image modeling) — and in solving it the network learns features that transfer beautifully. It's how vision learned to bootstrap itself.
+
+<Depth level="mechanics">
+  ### Self-supervised pretraining
+
+  Three families dominate. **Contrastive** (SimCLR, MoCo) pulls together two augmentations of the same image and pushes apart different images — and is almost entirely about *which* augmentations (chapter 9). **Masked image modeling** (MAE, BEiT) hides most patches and reconstructs them, a vision analogue of masked language modeling that scales well with ViTs. **Self-distillation** (DINO) trains a student to match a slowly-updated teacher's output on different views, producing features good enough to segment objects with no labels at all.
+
+  ### Distillation & friends
+
+  <Term>Distillation</Term> trains a small student to match a large teacher's soft probabilities — the teacher's "dark knowledge" (its relative confidence across wrong classes) is a richer target than a one-hot label. Alongside it live the label-efficient regimes: *semi-supervised* learning (pseudo-labeling unlabeled data), *curriculum* learning (easy examples first), and *weak supervision* (noisy web labels at scale).
+</Depth>
+
+<Depth level="deep">
+  ### The pretraining era
+
+  Transfer reframed the field: the expensive, general work happens once during pretraining, and each downstream task is a cheap adaptation. Supervised ImageNet pretraining dominated for years (and He et al. 2019, "Rethinking ImageNet Pre-training", usefully cautioned that it mostly buys *speed*, not a ceiling, when target data is abundant). Self-supervision then removed the label bottleneck — SimCLR/MoCo, then MAE and DINO — so pretraining could ride the entire web of unlabeled images. The throughline of this whole book: architecture, optimization, regularization, augmentation, and initialization all exist to make that one pretraining run land in a flat, transferable basin — and everything after is a short walk from there.
+</Depth>
+
+<Remember>
+  Match random initialization to the activation (Xavier $1/n$ for `tanh`, He $2/n$ for ReLU) so signal variance survives depth — and whenever a pretrained backbone exists, start there, freezing more layers when labeled data is scarce and fine-tuning gently when data is abundant.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Glorot & Bengio', title: 'Understanding the difficulty of training deep feedforward nets', year: '2010' },
+    { author: 'He et al.', title: 'Delving deep into rectifiers (He initialization)', year: '2015' },
+    { author: 'He et al.', title: 'Rethinking ImageNet pre-training', year: '2019' },
+    { author: 'Chen et al.', title: 'A simple framework for contrastive learning (SimCLR)', year: '2020' },
+    { author: 'He et al.', title: 'Masked autoencoders are scalable vision learners (MAE)', year: '2022' },
+  ]}
+/>
