@@ -1,0 +1,12 @@
+- term: refraction
+  definition: >-
+    Bending of a light ray when crossing between media of different refractive indices, governed by
+    Snell's law.
+- term: thin-lens equation
+  definition: >-
+    The paraxial relation 1/z₀ + 1/zᵢ = 1/f linking object distance, image distance, and focal
+    length.
+- term: airy disk
+  definition: >-
+    The central diffraction bright spot formed when a wave passes through a circular aperture,
+    setting the diffraction limit.

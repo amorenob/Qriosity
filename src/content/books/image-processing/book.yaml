@@ -1,0 +1,21 @@
+id: image-processing
+title: Seeing in Numbers
+subtitle: Image processing & classical computer vision
+shelf: vision
+accent: '#4f46e5'
+promise: >-
+  See how photographs become arrays of numbers and how convolutions, frequency analysis, morphology,
+  edges, and features pull structure out of pixels.
+maintainer: owner
+status: building
+parts:
+  - 'n': 1
+    title: From Light to Numbers
+  - 'n': 2
+    title: Filtering & Frequency
+  - 'n': 3
+    title: Structure & Linear Algebra
+sources:
+  - Gonzalez & Woods, Digital Image Processing, 4th ed.
+  - 'Szeliski, Computer Vision: Algorithms and Applications, 2nd ed., ch. 2–4, 7'
+  - 'Forsyth & Ponce, Computer Vision: A Modern Approach, 2nd ed.'

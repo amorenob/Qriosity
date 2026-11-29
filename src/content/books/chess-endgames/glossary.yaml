@@ -1,0 +1,12 @@
+- term: opposition
+  definition: >-
+    When two kings stand facing each other separated by an odd number of squares, forcing the side
+    to move to give way.
+- term: key squares
+  definition: >-
+    Squares which, once occupied by the attacking king, guarantee the pawn can promote regardless of
+    who moves.
+- term: zugzwang
+  definition: >-
+    A position where every legal move worsens your situation — you would prefer to pass, but chess
+    forbids it.

@@ -1,0 +1,152 @@
+---
+/* Technical-plate 3:4 book cover emblem (docs/handbook/02-visual-style.md §5). */
+interface Props {
+  bookId: string;
+  title: string;
+  subtitle?: string;
+  accent: string;
+  compact?: boolean;
+}
+const { bookId, title, subtitle, accent, compact = false } = Astro.props;
+const grid5 = Array.from({ length: 25 }, (_, i) => {
+  const r = Math.floor(i / 5);
+  const c = i % 5;
+  return {
+    x: 45 + c * 18,
+    y: 15 + r * 18,
+    center: r === 2 && c === 2,
+    hi: r >= 1 && r <= 3 && c >= 1 && c <= 3,
+  };
+});
+const board4 = Array.from({ length: 16 }, (_, i) => {
+  const r = Math.floor(i / 4);
+  const c = i % 4;
+  return { x: 50 + c * 20, y: 20 + r * 20, dark: (r + c) % 2 === 1 };
+});
+---
+<div class={`kit-cover ${compact ? 'kit-cover--compact' : ''}`.trim()} style={`--cover-accent: ${accent};`}>
+  <div class="kit-cover-rule" />
+  <div class="kit-cover-emblem" aria-hidden="true">
+    <svg viewBox="0 0 180 120" width="100%" height="100%" fill="none">
+      {bookId === 'optics-cameras' && (
+        <g stroke="var(--cover-accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="16" y1="60" x2="164" y2="60" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="4 3" />
+          <path d="M90 18 Q106 60 90 102 Q74 60 90 18 Z" fill="var(--paper-2)" />
+          <line x1="24" y1="36" x2="90" y2="36" />
+          <line x1="90" y1="36" x2="152" y2="74" />
+          <line x1="24" y1="84" x2="90" y2="84" />
+          <line x1="90" y1="84" x2="152" y2="46" />
+          <circle cx="132" cy="60" r="3" fill="var(--cover-accent)" />
+        </g>
+      )}
+      {bookId === 'image-processing' && (
+        <g stroke="var(--cover-accent)" stroke-width="1.4" stroke-linecap="round">
+          {grid5.map((cell) => (
+            <rect
+              x={cell.x}
+              y={cell.y}
+              width="16"
+              height="16"
+              rx="2"
+              fill={cell.center ? 'var(--cover-accent)' : cell.hi ? 'var(--paper-2)' : 'none'}
+              stroke={cell.hi ? 'var(--cover-accent)' : 'var(--line)'}
+            />
+          ))}
+        </g>
+      )}
+      {bookId === 'deep-learning-vision' && (
+        <g stroke="var(--cover-accent)" stroke-width="1.4">
+          {[32, 60, 88].map((y1) =>
+            [26, 52, 78, 102].map((y2) => (
+              <line x1="42" y1={y1} x2="90" y2={y2} stroke="var(--line)" stroke-width="1" />
+            )),
+          )}
+          {[26, 52, 78, 102].map((y2) =>
+            [44, 76].map((y3) => (
+              <line x1="90" y1={y2} x2="138" y2={y3} stroke="var(--line)" stroke-width="1" />
+            )),
+          )}
+          {[32, 60, 88].map((y) => <circle cx="42" cy={y} r="6" fill="var(--card)" />)}
+          {[26, 52, 78, 102].map((y) => <circle cx="90" cy={y} r="6" fill="var(--paper-2)" />)}
+          {[44, 76].map((y) => <circle cx="138" cy={y} r="6" fill="var(--cover-accent)" />)}
+        </g>
+      )}
+      {bookId === 'geometry-motion' && (
+        <g stroke="var(--cover-accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="32,88 52,58 72,88" fill="var(--paper-2)" />
+          <polygon points="108,88 128,58 148,88" fill="var(--paper-2)" />
+          <circle cx="90" cy="24" r="4" fill="var(--cover-accent)" />
+          <line x1="52" y1="58" x2="90" y2="24" stroke-dasharray="4 3" />
+          <line x1="128" y1="58" x2="90" y2="24" stroke-dasharray="4 3" />
+          <line x1="36" y1="96" x2="144" y2="96" stroke="var(--ink-faint)" stroke-width="1" />
+        </g>
+      )}
+      {bookId === 'vision-practice' && (
+        <g stroke="var(--cover-accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="30" y1="96" x2="152" y2="96" stroke="var(--ink-soft)" stroke-width="1.2" />
+          <line x1="30" y1="96" x2="30" y2="22" stroke="var(--ink-soft)" stroke-width="1.2" />
+          <path d="M36 90 L82 40 L146 40" stroke="var(--cover-accent)" stroke-width="2" />
+          <circle cx="82" cy="40" r="3.5" fill="var(--cover-accent)" />
+          <circle cx="62" cy="64" r="3" fill="var(--card)" />
+          <circle cx="114" cy="48" r="3" fill="var(--card)" />
+        </g>
+      )}
+      {bookId === 'naval-architecture' && (
+        <g stroke="var(--cover-accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="20" y1="68" x2="160" y2="68" stroke="var(--water-stroke)" stroke-width="1.2" stroke-dasharray="4 3" />
+          <path d="M44 46 L136 46 L124 88 Q90 98 56 88 Z" fill="var(--paper-2)" />
+          <line x1="90" y1="22" x2="90" y2="104" stroke="var(--ink-faint)" stroke-width="1" stroke-dasharray="3 3" />
+          <circle cx="90" cy="40" r="3" fill="var(--cover-accent)" />
+          <circle cx="90" cy="78" r="3" fill="var(--water-stroke)" />
+        </g>
+      )}
+      {bookId === 'flight' && (
+        <g stroke="var(--cover-accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 44 Q90 22 158 46" stroke="var(--ink-faint)" stroke-width="1" />
+          <path d="M22 86 Q90 82 158 92" stroke="var(--ink-faint)" stroke-width="1" />
+          <path d="M44 64 C52 44, 102 44, 146 66 C106 72, 62 74, 44 64 Z" fill="var(--paper-2)" />
+        </g>
+      )}
+      {bookId === 'chess-endgames' && (
+        <g stroke="var(--cover-accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          {board4.map((sq) => (
+            <rect
+              x={sq.x}
+              y={sq.y}
+              width="20"
+              height="20"
+              fill={sq.dark ? 'var(--paper-2)' : 'var(--card)'}
+              stroke="var(--line)"
+              stroke-width="0.8"
+            />
+          ))}
+          <circle cx="80" cy="70" r="5" fill="var(--cover-accent)" />
+          <path d="M100 44 L100 32 M95 36 L105 36" stroke="var(--ink)" stroke-width="1.8" />
+          <circle cx="100" cy="48" r="6" fill="var(--card)" stroke="var(--ink)" />
+        </g>
+      )}
+      {bookId === 'chess-openings' && (
+        <g stroke="var(--cover-accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          {board4.map((sq) => (
+            <rect
+              x={sq.x}
+              y={sq.y}
+              width="20"
+              height="20"
+              fill={sq.dark ? 'var(--paper-2)' : 'var(--card)'}
+              stroke="var(--line)"
+              stroke-width="0.8"
+            />
+          ))}
+          <line x1="70" y1="88" x2="88" y2="54" stroke="var(--cover-accent)" stroke-width="2.2" />
+          <line x1="110" y1="88" x2="94" y2="54" stroke="var(--ink-soft)" stroke-width="1.6" stroke-dasharray="3 2" />
+          <circle cx="90" cy="50" r="4" fill="var(--cover-accent)" />
+        </g>
+      )}
+    </svg>
+  </div>
+  <div class="kit-cover-meta">
+    <div class="kit-cover-title">{title}</div>
+    {subtitle && !compact && <div class="kit-cover-subtitle">{subtitle}</div>}
+  </div>
+</div>

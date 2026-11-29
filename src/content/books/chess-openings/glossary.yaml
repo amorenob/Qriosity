@@ -1,0 +1,6 @@
+- term: tempo
+  definition: A single unit of time (one turn) in chess development; wasting a move loses a tempo.
+- term: pawn break
+  definition: A pawn advance challenging an opposing pawn chain to open lines for pieces.
+- term: transposition
+  definition: Reaching the exact same board position through a different sequence of opening moves.

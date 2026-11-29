@@ -1,0 +1,26 @@
+id: chess-openings
+title: Opening Ideas
+subtitle: Understanding chess openings by structure and plan
+shelf: chess
+accent: '#9a3412'
+promise: >-
+  Look at any opening position and know what both sides want, using ideas and pawn structures
+  instead of memorised move lists.
+maintainer: owner
+status: planned
+parts:
+  - 'n': 1
+    title: Principles
+  - 'n': 2
+    title: '1.e4'
+  - 'n': 3
+    title: 1.d4 and others
+  - 'n': 4
+    title: Making it yours
+sources:
+  - de Firmian, Modern Chess Openings, 15th ed.
+  - van der Sterren, Fundamental Chess Openings
+  - 'Chernev, Logical Chess: Move by Move'
+  - Hellsten, Mastering Opening Strategy
+  - Soltis, Pawn Structure Chess
+  - Capablanca, Chess Fundamentals

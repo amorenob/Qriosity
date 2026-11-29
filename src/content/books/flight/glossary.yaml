@@ -1,0 +1,12 @@
+- term: kutta condition
+  definition: >-
+    The physical requirement that smooth flow leaves the sharp trailing edge of an airfoil, setting
+    circulation and lift.
+- term: induced drag
+  definition: >-
+    Drag caused by finite-span wingtip vortices and downwash; inversely proportional to wing aspect
+    ratio.
+- term: static margin
+  definition: >-
+    Distance of the centre of gravity ahead of the neutral point divided by mean aerodynamic chord;
+    positive means pitch-stable.

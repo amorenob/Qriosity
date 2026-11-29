@@ -1,17 +1,18 @@
 ---
-/* Term: glossary hover/focus popover resolved at build time (05-writing.md). */
+/* Term: glossary hover/focus popover resolved at build time from book glossary.yaml. */
 import { lookupTerm } from './glossary';
 
 interface Props {
   term?: string;
   definition?: string;
+  book?: string;
   glossary?: Record<string, string>;
 }
-const { term, definition, glossary } = Astro.props;
+const { term, definition, book, glossary } = Astro.props;
 const slotHtml = await Astro.slots.render('default');
 const plainText = slotHtml.replace(/<[^>]+>/g, '').trim();
 const key = (term ?? plainText).trim().toLowerCase();
-const resolvedDef = definition ?? lookupTerm(key, glossary);
+const resolvedDef = definition ?? lookupTerm(key, glossary, book);
 ---
 <span class="kit-term" tabindex="0">
   <Fragment set:html={slotHtml} />

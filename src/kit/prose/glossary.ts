@@ -1,42 +1,61 @@
-/* Built-in glossary registry for build-time <Term> lookups.
-   P2 will extend this with per-book glossary.yaml collections. */
-import { GLOSSARY as LEGACY_GLOSSARY } from '../../data/glossary';
+/* Build-time glossary loader: reads every src/content/books/<book>/glossary.yaml
+   and provides lookup for <Term> and the book TOC glossary section. */
+import yaml from 'js-yaml';
 
-export const BUILTIN_GLOSSARY: Record<string, string> = {
-  ...LEGACY_GLOSSARY,
-  'pinhole camera':
-    'The simplest camera: a dark box with a tiny opening so each scene point sends one narrow bundle of rays onto the image plane.',
-  'focal length':
-    'Distance from the optical center (pinhole or thin lens) to the image plane for a distant subject. Larger f narrows the field of view.',
-  'perspective projection':
-    'The mapping (X, Y, Z) -> (f·X/Z, f·Y/Z). Dividing by depth Z makes distant objects smaller and parallel lines converge.',
-  'dolly zoom':
-    'Moving the camera while changing focal length to keep f/Z constant on one subject, isolating perspective change in the background.',
-  aperture:
-    'The opening that admits light, specified by the f-number N = f/D. Smaller N means a wider opening, more light, and shallower depth of field.',
-  'f-number':
-    'The ratio N = f/D of focal length to entrance-pupil diameter. Each full stop (×√2 in N) halves the light reaching the sensor.',
-  'circle of confusion':
-    'The blur disc formed on the sensor when a point lies away from the plane of sharp focus. Its diameter grows with aperture diameter D.',
-  'depth of field':
-    'The range of scene distances whose circle of confusion stays below an acceptable sharpness threshold on the sensor.',
-  'hyperfocal distance':
-    'The closest focus distance for which infinity still stays acceptably sharp; everything from half that distance to infinity is in focus.',
-  'bayer mosaic':
-    'A checkerboard of red, green, and blue color filters over a sensor (RGGB: 50% green, 25% red, 25% blue) so each photosite measures one color.',
-  demosaicing:
-    'Interpolating the two missing color channels at every photosite of a raw Bayer image to reconstruct a full-color RGB pixel.',
-  'shot noise':
-    'Fundamental photon-counting randomness following a Poisson distribution: variance equals mean photon count λ, so SNR grows as √λ.',
-  'read noise':
-    'Electronic noise added by the sensor amplifier and ADC during readout, roughly Gaussian and independent of light level.',
-  'thin-lens equation':
-    'The paraxial relation 1/z₀ + 1/zᵢ = 1/f linking object distance z₀, image distance zᵢ, and focal length f.',
-};
+export interface GlossaryEntry {
+  term: string;
+  definition: string;
+  see?: string;
+}
+
+const rawGlossaries = import.meta.glob('/src/content/books/*/glossary.yaml', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+const BY_BOOK: Record<string, GlossaryEntry[]> = {};
+const FLAT_MAP: Record<string, string> = {};
+
+for (const [filePath, raw] of Object.entries(rawGlossaries)) {
+  const match = filePath.match(/\/books\/([^/]+)\/glossary\.yaml$/);
+  if (!match || !raw.trim()) continue;
+  const bookId = match[1];
+  const parsed = yaml.load(raw);
+  const entries: GlossaryEntry[] = [];
+
+  if (Array.isArray(parsed)) {
+    for (const item of parsed) {
+      if (item && typeof item === 'object' && 'term' in item && 'definition' in item) {
+        const term = String((item as { term: unknown }).term).trim();
+        const definition = String((item as { definition: unknown }).definition).trim();
+        const see = 'see' in item && (item as { see?: unknown }).see ? String((item as { see?: unknown }).see) : undefined;
+        if (term && definition) {
+          entries.push({ term, definition, see });
+          FLAT_MAP[term.toLowerCase()] = definition;
+        }
+      }
+    }
+  } else if (parsed && typeof parsed === 'object') {
+    for (const [term, def] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof def === 'string' && def.trim()) {
+        entries.push({ term: term.trim(), definition: def.trim() });
+        FLAT_MAP[term.trim().toLowerCase()] = def.trim();
+      }
+    }
+  }
+
+  BY_BOOK[bookId] = entries;
+}
+
+export function getBookGlossary(bookId: string): GlossaryEntry[] {
+  return BY_BOOK[bookId] ?? [];
+}
 
 export function lookupTerm(
   key: string,
   extra?: Record<string, string>,
+  bookId?: string,
 ): string | undefined {
   const k = key.trim().toLowerCase();
   if (extra) {
@@ -44,5 +63,9 @@ export function lookupTerm(
       if (ek.toLowerCase() === k) return ev;
     }
   }
-  return BUILTIN_GLOSSARY[k];
+  if (bookId && BY_BOOK[bookId]) {
+    const hit = BY_BOOK[bookId].find((e) => e.term.toLowerCase() === k);
+    if (hit) return hit.definition;
+  }
+  return FLAT_MAP[k];
 }

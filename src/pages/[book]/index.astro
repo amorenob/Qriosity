@@ -1,0 +1,140 @@
+---
+/* Book landing page (/<book>/) — cover, promise, parts + chapters TOC, glossary, sources. */
+import { getCollection } from 'astro:content';
+import BookLayout from '../../kit/layouts/BookLayout.astro';
+import BookCover from '../../kit/prose/BookCover.astro';
+import Sources from '../../kit/prose/Sources.astro';
+import { getBookGlossary } from '../../kit/prose/glossary';
+import { SHELVES, chapterBookId, chapterHref } from '../../kit/books';
+
+export async function getStaticPaths() {
+  const books = await getCollection('books');
+  return books.map((book) => ({
+    params: { book: book.data.id },
+    props: { book },
+  }));
+}
+
+const { book } = Astro.props;
+const bookData = book.data;
+const shelfMeta = SHELVES.find((s) => s.id === bookData.shelf);
+
+const allChapters = await getCollection('chapters');
+const bookChapters = allChapters
+  .filter((c) => chapterBookId(c.id) === bookData.id)
+  .sort((a, b) => a.data.order - b.data.order);
+
+const isDev = import.meta.env.DEV;
+const visibleChapters = bookChapters.filter((c) => {
+  if (c.data.status === 'published' || c.data.status === 'planned') return true;
+  return isDev;
+});
+
+const publishedCount = bookChapters.filter((c) => c.data.status === 'published').length;
+const glossary = getBookGlossary(bookData.id);
+---
+<BookLayout
+  book={bookData.id}
+  bookTitle={bookData.title}
+  description={bookData.promise}
+>
+  <div class="kit-book-page">
+    <nav class="kit-chapter-crumb" aria-label="Book breadcrumb" style="margin-bottom: 24px;">
+      <a href="/">Library</a>
+      <span class="kit-crumb-sep" aria-hidden="true">/</span>
+      <a href={`/#${bookData.shelf}`}>{shelfMeta?.title ?? bookData.shelf}</a>
+      <span class="kit-crumb-sep" aria-hidden="true">/</span>
+      <span>{bookData.title}</span>
+    </nav>
+
+    <header class="kit-book-hero">
+      <BookCover
+        bookId={bookData.id}
+        title={bookData.title}
+        subtitle={bookData.subtitle}
+        accent={bookData.accent}
+        compact
+      />
+      <div>
+        <div class="kit-opening-eyebrow">
+          {shelfMeta?.badge ? `${shelfMeta.title} · ${shelfMeta.badge}` : shelfMeta?.title}
+        </div>
+        <h1 class="kit-opening-title">{bookData.title}</h1>
+        <p class="kit-opening-promise">{bookData.promise}</p>
+        <div class="kit-opening-meta">
+          <span>{publishedCount} published</span>
+          <span>·</span>
+          <span>{bookChapters.length} chapters total</span>
+          <span>·</span>
+          <span class="kit-opening-badge">{publishedCount > 0 ? 'building' : bookData.status}</span>
+        </div>
+      </div>
+    </header>
+
+    <section aria-label="Table of contents">
+      {bookData.parts.map((part) => {
+        const partChapters = visibleChapters.filter((c) => c.data.part === part.n);
+        if (partChapters.length === 0) return null;
+        return (
+          <div class="kit-book-part">
+            <h2 class="kit-book-part-head">Part {part.n} · {part.title}</h2>
+            <ol class="kit-toc-list">
+              {partChapters.map((ch) => {
+                const isLive = ch.data.status === 'published' || (isDev && ch.data.status !== 'planned');
+                const num = String(ch.data.order).padStart(2, '0');
+                return (
+                  <li>
+                    {isLive ? (
+                      <a class="kit-toc-item" href={chapterHref(ch.id)}>
+                        <span class="kit-toc-num">Ch. {num}</span>
+                        <div>
+                          <div class="kit-toc-title">{ch.data.title}</div>
+                          <p class="kit-toc-summary">{ch.data.summary}</p>
+                        </div>
+                        <div class="kit-toc-meta">
+                          {ch.data.readingTime && <span>{ch.data.readingTime}</span>}
+                          <span class="kit-book-status kit-book-status--live">
+                            {ch.data.status === 'published' ? 'Read →' : ch.data.status}
+                          </span>
+                        </div>
+                      </a>
+                    ) : (
+                      <div class="kit-toc-item kit-toc-item--planned" aria-disabled="true">
+                        <span class="kit-toc-num">Ch. {num}</span>
+                        <div>
+                          <div class="kit-toc-title">{ch.data.title}</div>
+                          <p class="kit-toc-summary">{ch.data.summary}</p>
+                        </div>
+                        <div class="kit-toc-meta">
+                          <span class="kit-book-status">planned</span>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        );
+      })}
+    </section>
+
+    {glossary.length > 0 && (
+      <section style="margin-top: 52px; padding-top: 28px; border-top: 1px solid var(--line);" aria-label="Glossary">
+        <div class="kit-sources-title">Glossary</div>
+        <div class="kit-glossary-grid">
+          {glossary.map((entry) => (
+            <div class="kit-glossary-card">
+              <div class="kit-glossary-term">{entry.term}</div>
+              <p class="kit-glossary-def">{entry.definition}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {bookData.sources.length > 0 && (
+      <Sources title="Canonical sources" items={bookData.sources} />
+    )}
+  </div>
+</BookLayout>

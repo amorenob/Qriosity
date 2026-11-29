@@ -1,0 +1,22 @@
+id: vision-practice
+title: Vision in Practice
+subtitle: Tasks, benchmarks, optimization, deployment, and hardware
+shelf: vision
+accent: '#475569'
+promise: >-
+  Measure models honestly, optimize them with quantization, pruning, and compilers, and match
+  workloads to datacenter and edge accelerators using roofline analysis.
+maintainer: owner
+status: planned
+parts:
+  - 'n': 1
+    title: Tasks & Benchmarks
+  - 'n': 2
+    title: Deployment & Optimization
+  - 'n': 3
+    title: Hardware
+sources:
+  - COCO, ImageNet, and ADE20K evaluation protocols
+  - MIT 6.5940 TinyML & Efficient Deep Learning Computing
+  - 'Williams, Waterman & Patterson, Roofline: An Insightful Visual Performance Model'
+  - MLPerf Inference & vendor architecture guides

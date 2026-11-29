@@ -1,0 +1,27 @@
+id: naval-architecture
+title: Why Boats Float
+subtitle: Naval architecture from first principles
+shelf: engineering
+accent: '#1e3a8a'
+promise: >-
+  Read a lines plan, predict whether a hull will stand up, and understand why a longer boat goes
+  faster, by playing with the hull yourself.
+maintainer: owner
+status: planned
+parts:
+  - 'n': 1
+    title: Floating
+  - 'n': 2
+    title: Standing up
+  - 'n': 3
+    title: Moving
+  - 'n': 4
+    title: Designing
+sources:
+  - Rawson & Tupper, Basic Ship Theory, 5th ed.
+  - Biran & López-Pulido, Ship Hydrostatics and Stability, 2nd ed.
+  - Gillmer & Johnson, Introduction to Naval Architecture
+  - Lewis (ed.), Principles of Naval Architecture (SNAME)
+  - Larsson, Eliasson & Orych, Principles of Yacht Design
+  - Molland, Turnock & Hudson, Ship Resistance and Propulsion
+  - Gerr, The Nature of Boats

@@ -1,0 +1,28 @@
+id: optics-cameras
+title: Optics & Cameras
+subtitle: From light to pixels
+shelf: vision
+accent: '#a16207'
+promise: >-
+  Draw the ray diagram for any simple lens, know exactly what aperture, focal length and sensor size
+  do to an image, and follow a photon all the way to a JPEG.
+maintainer: owner
+status: planned
+parts:
+  - 'n': 1
+    title: Light
+  - 'n': 2
+    title: Lenses
+  - 'n': 3
+    title: Capturing
+  - 'n': 4
+    title: Cameras for vision
+sources:
+  - Hecht, Optics, 5th ed.
+  - Pedrotti, Pedrotti & Pedrotti, Introduction to Optics, 3rd ed.
+  - Smith, Modern Optical Engineering, 4th ed.
+  - Ray, Applied Photographic Optics, 3rd ed.
+  - Kingslake & Johnson, Lens Design Fundamentals, 2nd ed.
+  - Nakamura (ed.), Image Sensors and Signal Processing for Digital Still Cameras
+  - 'Szeliski, Computer Vision: Algorithms and Applications, ch. 2'
+  - Hartley & Zisserman, Multiple View Geometry, ch. 6

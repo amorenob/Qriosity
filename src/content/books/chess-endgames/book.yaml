@@ -1,0 +1,26 @@
+id: chess-endgames
+title: The Endgame Atlas
+subtitle: Chess endings you can touch
+shelf: chess
+accent: '#78350f'
+promise: >-
+  Win the won endings and save the drawn ones, because you understand the geometry behind them, not
+  because you memorised positions.
+maintainer: owner
+status: planned
+parts:
+  - 'n': 1
+    title: Kings and pawns
+  - 'n': 2
+    title: Rook endings
+  - 'n': 3
+    title: Minor pieces & queens
+  - 'n': 4
+    title: Thinking in endings
+sources:
+  - Dvoretsky, Dvoretsky's Endgame Manual, 5th ed.
+  - de la Villa, 100 Endgames You Must Know, 5th ed.
+  - Silman, Silman's Complete Endgame Course
+  - Capablanca, Chess Fundamentals
+  - Müller & Lamprecht, Fundamental Chess Endings
+  - Averbakh, Comprehensive Chess Endings

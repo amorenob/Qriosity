@@ -1,0 +1,8 @@
+- term: epipolar line
+  definition: The 1D line in the second view onto which a 3D ray from a point in the first view projects.
+- term: homography
+  definition: >-
+    A 3×3 projective matrix mapping points on one 2D plane to another, fully defined by 4 point
+    correspondences.
+- term: optical flow
+  definition: The apparent 2D pixel velocity field caused by relative motion between camera and scene.

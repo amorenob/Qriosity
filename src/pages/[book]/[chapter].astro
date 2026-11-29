@@ -1,0 +1,74 @@
+---
+/* Dynamic chapter route (/<book>/<chapter>/) — renders chapter MDX through ChapterLayout.
+   Prev/next links are computed automatically from chapter order within the book. */
+import { getCollection, render } from 'astro:content';
+import ChapterLayout from '../../kit/layouts/ChapterLayout.astro';
+import { chapterBookId, chapterHref, chapterSlug } from '../../kit/books';
+
+export async function getStaticPaths() {
+  const books = await getCollection('books');
+  const bookMap = new Map(books.map((b) => [b.data.id, b.data]));
+  const allChapters = await getCollection('chapters');
+
+  const byBook = new Map<string, typeof allChapters>();
+  for (const ch of allChapters) {
+    const bid = chapterBookId(ch.id);
+    const list = byBook.get(bid) ?? [];
+    list.push(ch);
+    byBook.set(bid, list);
+  }
+
+  const paths = [];
+  for (const [bookId, list] of byBook.entries()) {
+    const bookData = bookMap.get(bookId);
+    if (!bookData) continue;
+    const sorted = [...list].sort((a, b) => a.data.order - b.data.order);
+    const liveChapters = sorted.filter((c) => c.data.status !== 'planned');
+
+    for (const ch of liveChapters) {
+      const idx = liveChapters.findIndex((c) => c.id === ch.id);
+      const prevEntry = idx > 0 ? liveChapters[idx - 1] : undefined;
+      const nextEntry = idx < liveChapters.length - 1 ? liveChapters[idx + 1] : undefined;
+      const partObj = bookData.parts.find((p) => p.n === ch.data.part);
+
+      paths.push({
+        params: {
+          book: bookId,
+          chapter: chapterSlug(ch.id),
+        },
+        props: {
+          bookData,
+          chapterEntry: ch,
+          partLabel: partObj ? `Part ${partObj.n} · ${partObj.title}` : undefined,
+          prev: prevEntry
+            ? { href: chapterHref(prevEntry.id), title: prevEntry.data.title }
+            : undefined,
+          next: nextEntry
+            ? { href: chapterHref(nextEntry.id), title: nextEntry.data.title }
+            : undefined,
+        },
+      });
+    }
+  }
+
+  return paths;
+}
+
+const { bookData, chapterEntry, partLabel, prev, next } = Astro.props;
+const { Content } = await render(chapterEntry);
+const ch = chapterEntry.data;
+---
+<ChapterLayout
+  book={bookData.id}
+  bookTitle={bookData.title}
+  bookHref={`/${bookData.id}/`}
+  part={partLabel}
+  chapterNumber={ch.order}
+  title={ch.title}
+  description={ch.summary}
+  depths={ch.depths}
+  prev={prev}
+  next={next}
+>
+  <Content />
+</ChapterLayout>

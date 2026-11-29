@@ -1,0 +1,12 @@
+- term: mAP
+  definition: >-
+    Mean Average Precision: area under the precision-recall curve averaged across classes and IoU
+    thresholds.
+- term: arithmetic intensity
+  definition: >-
+    Floating-point operations performed per byte moved from memory, determining whether a kernel is
+    compute- or memory-bound.
+- term: quantization
+  definition: >-
+    Representing weights and activations in lower-bit formats (INT8/INT4/FP8) to cut memory
+    bandwidth and latency.

@@ -1,0 +1,22 @@
+id: deep-learning-vision
+title: Deep Learning for Vision
+subtitle: From neurons and backprop to transformers and diffusion
+shelf: vision
+accent: '#7e22ce'
+promise: >-
+  Build intuition for neural networks from a single perceptron through backprop, optimization,
+  normalization, modern vision backbones, and generative diffusion models.
+maintainer: owner
+status: building
+parts:
+  - 'n': 1
+    title: Core Deep Learning
+  - 'n': 2
+    title: Vision Architectures
+  - 'n': 3
+    title: Generative Vision
+sources:
+  - Goodfellow, Bengio & Courville, Deep Learning
+  - Prince, Understanding Deep Learning
+  - Zhang et al., Dive into Deep Learning (d2l.ai)
+  - 'Stanford CS231n: Deep Learning for Computer Vision'

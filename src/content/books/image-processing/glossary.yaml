@@ -1,0 +1,56 @@
+- term: pinhole camera
+  definition: >-
+    The simplest camera: a dark box with a tiny opening so each scene point sends one narrow ray
+    bundle onto the image plane.
+- term: focal length
+  definition: >-
+    Distance from the optical center (pinhole or thin lens) to the image plane for a distant
+    subject. Larger f narrows the field of view.
+- term: perspective projection
+  definition: >-
+    The mapping (X, Y, Z) → (f·X/Z, f·Y/Z). Dividing by depth Z makes distant objects smaller and
+    parallel lines converge.
+- term: dolly zoom
+  definition: >-
+    Moving the camera while changing focal length to keep f/Z constant on one subject, isolating
+    perspective change in the background.
+- term: aperture
+  definition: >-
+    The opening that admits light, measured by the f-number N = f/D. Wider aperture admits more
+    light but narrows depth of field.
+- term: f-number
+  definition: >-
+    The ratio N = f/D of focal length to entrance-pupil diameter. Each full stop (×√2 in N) halves
+    the light reaching the sensor.
+- term: circle of confusion
+  definition: >-
+    The blur disc formed on the sensor when a point lies away from the plane of sharp focus. Its
+    diameter grows with aperture diameter D.
+- term: depth of field
+  definition: >-
+    The range of scene distances whose circle of confusion stays below an acceptable sharpness
+    threshold on the sensor.
+- term: hyperfocal distance
+  definition: >-
+    The closest focus distance for which infinity remains acceptably sharp; everything from half
+    that distance to infinity stays in focus.
+- term: bayer mosaic
+  definition: >-
+    A checkerboard of red, green, and blue filters over a sensor (RGGB: 50% green, 25% red, 25%
+    blue) so each photosite measures one color.
+- term: demosaicing
+  definition: >-
+    Interpolating the two missing color channels at every photosite of a raw Bayer image to recover
+    a full RGB pixel.
+- term: shot noise
+  definition: >-
+    Fundamental photon-counting randomness following a Poisson distribution: variance equals mean
+    photon count λ, so SNR grows as √λ.
+- term: read noise
+  definition: >-
+    Electronic noise added when the sensor reads out each photosite, roughly Gaussian and
+    independent of light level.
+- term: thin-lens equation
+  definition: >-
+    The paraxial relation 1/z₀ + 1/zᵢ = 1/f linking object distance z₀, image distance zᵢ, and focal
+    length f.

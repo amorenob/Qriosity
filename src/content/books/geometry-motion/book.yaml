@@ -1,0 +1,19 @@
+id: geometry-motion
+title: Geometry, 3D & Motion
+subtitle: Multiple views, 3D reconstruction, optical flow, and video
+shelf: vision
+accent: '#be123c'
+promise: >-
+  Recover 3D structure from 2D images, understand epipolar geometry, stereo, SLAM, and neural
+  radiance fields, and track motion cleanly across time.
+maintainer: owner
+status: planned
+parts:
+  - 'n': 1
+    title: Geometry & 3D Vision
+  - 'n': 2
+    title: Motion & Video
+sources:
+  - Hartley & Zisserman, Multiple View Geometry in Computer Vision, 2nd ed.
+  - 'Szeliski, Computer Vision: Algorithms and Applications, 2nd ed., ch. 9, 11–14'
+  - 'Forsyth & Ponce, Computer Vision: A Modern Approach, 2nd ed.'

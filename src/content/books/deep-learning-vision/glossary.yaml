@@ -1,0 +1,16 @@
+- term: kernel
+  definition: A small matrix of learnable (or fixed) weights slid across the input; also called a filter.
+- term: stride
+  definition: The step size the kernel moves between applications. Stride 2 halves the output resolution.
+- term: padding
+  definition: >-
+    Extra border pixels (often zeros) added so the kernel can sit on edge pixels, controlling output
+    size.
+- term: receptive field
+  definition: >-
+    The region of the input that influences a single output value. It grows with depth, stride and
+    dilation.
+- term: feature map
+  definition: The output of applying a kernel across an input — one channel of activations.
+- term: dilation
+  definition: Spacing inserted between kernel taps, enlarging the receptive field without adding parameters.

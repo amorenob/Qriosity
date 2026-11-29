@@ -1,7 +1,104 @@
 ---
-import BaseLayout from '../components/layout/BaseLayout.astro';
-import Home from '../components/home/Home.astro';
+/* Library Home (/) — shelves -> book covers for all Qriosity books (design §5.1). */
+import { getCollection } from 'astro:content';
+import LibraryLayout from '../kit/layouts/LibraryLayout.astro';
+import BookCover from '../kit/prose/BookCover.astro';
+import { SHELVES, chapterBookId } from '../kit/books';
+
+const allBooks = await getCollection('books');
+const allChapters = await getCollection('chapters');
+
+// Preserve canonical shelf ordering from syllabus/README.md
+const BOOK_ORDER = [
+  'optics-cameras',
+  'image-processing',
+  'deep-learning-vision',
+  'geometry-motion',
+  'vision-practice',
+  'naval-architecture',
+  'flight',
+  'chess-endgames',
+  'chess-openings',
+];
+
+const sortedBooks = [...allBooks].sort(
+  (a, b) => BOOK_ORDER.indexOf(a.data.id) - BOOK_ORDER.indexOf(b.data.id),
+);
+
+const chapterStats = new Map<string, { published: number; total: number }>();
+for (const ch of allChapters) {
+  const bid = chapterBookId(ch.id);
+  const cur = chapterStats.get(bid) ?? { published: 0, total: 0 };
+  cur.total += 1;
+  if (ch.data.status === 'published') cur.published += 1;
+  chapterStats.set(bid, cur);
+}
+
+const totalPublished = allChapters.filter((c) => c.data.status === 'published').length;
 ---
-<BaseLayout>
-  <Home variant="editorial" />
-</BaseLayout>
+<LibraryLayout
+  title="Qriosity — Interactive Library"
+  description="A library of calm, precise, interactive books across computer vision, engineering, and chess."
+>
+  <div class="kit-library">
+    <header class="kit-library-hero">
+      <div class="eyebrow" style="color: var(--accent);">Interactive Library</div>
+      <h1 class="kit-library-title">Qriosity</h1>
+      <p class="kit-library-dek">
+        Calm, textbook-grade books written as two-page spreads: read the idea on the left,
+        manipulate the live figure on the right, and verify every claim against a stated model.
+      </p>
+      <div class="kit-opening-meta" style="margin-top: 16px;">
+        <span>{sortedBooks.length} books across {SHELVES.length} shelves</span>
+        <span>·</span>
+        <span>{totalPublished} published chapters</span>
+        <span>·</span>
+        <span>{allChapters.length} chapters in syllabus</span>
+      </div>
+    </header>
+
+    {SHELVES.map((shelf) => {
+      const shelfBooks = sortedBooks.filter((b) => b.data.shelf === shelf.id);
+      return (
+        <section class="kit-shelf" id={shelf.id} aria-labelledby={`shelf-${shelf.id}`}>
+          <div class="kit-shelf-head">
+            <div>
+              <h2 class="kit-shelf-title" id={`shelf-${shelf.id}`}>
+                {shelf.title}
+                {shelf.badge && <span class="kit-shelf-badge">{shelf.badge}</span>}
+              </h2>
+              <p class="kit-shelf-sub">{shelf.subtitle}</p>
+            </div>
+          </div>
+
+          <div class="kit-books-grid">
+            {shelfBooks.map((book) => {
+              const stats = chapterStats.get(book.data.id) ?? { published: 0, total: 0 };
+              const hasLive = stats.published > 0;
+              return (
+                <a class="kit-book-card" href={`/${book.data.id}/`}>
+                  <BookCover
+                    bookId={book.data.id}
+                    title={book.data.title}
+                    subtitle={book.data.subtitle}
+                    accent={book.data.accent}
+                  />
+                  <div class="kit-book-card-foot">
+                    <span>
+                      {hasLive
+                        ? `${stats.published} / ${stats.total} live`
+                        : `${stats.total} chapters`}
+                    </span>
+                    <span class={`kit-book-status ${hasLive ? 'kit-book-status--live' : ''}`.trim()}>
+                      {hasLive ? 'reading' : 'planned'}
+                    </span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      );
+    })}
+  </div>
+</LibraryLayout>

@@ -1,0 +1,12 @@
+- term: centre of buoyancy
+  definition: >-
+    The geometric centroid B of the submerged hull volume, through which the upward buoyant force
+    acts.
+- term: metacentre
+  definition: >-
+    The intersection M of the upright centreline with the vertical line of action through the heeled
+    centre of buoyancy B₁.
+- term: froude number
+  definition: >-
+    Dimensionless speed-to-length ratio Fn = V / √(gL) governing wave-making resistance and hull
+    speed.

@@ -1,0 +1,29 @@
+id: flight
+title: How Things Fly
+subtitle: Aerospace engineering from first principles
+shelf: engineering
+accent: '#0369a1'
+promise: >-
+  Explain honestly why a wing lifts, read a drag polar, and see why airliners have long thin wings
+  and fighters don't, by shaping wings and flying them.
+maintainer: owner
+status: planned
+parts:
+  - 'n': 1
+    title: Air and forces
+  - 'n': 2
+    title: Wings
+  - 'n': 3
+    title: Performance
+  - 'n': 4
+    title: Control & structure
+  - 'n': 5
+    title: Faster and higher
+sources:
+  - Anderson, Introduction to Flight, 9th ed.
+  - Anderson, Fundamentals of Aerodynamics, 6th ed.
+  - 'Raymer, Aircraft Design: A Conceptual Approach, 6th ed.'
+  - 'Etkin & Reid, Dynamics of Flight: Stability and Control'
+  - Abbott & von Doenhoff, Theory of Wing Sections
+  - FAA, Pilot's Handbook of Aeronautical Knowledge (FAA-H-8083-25)
+  - Curtis, Orbital Mechanics for Engineering Students
