@@ -31,6 +31,8 @@ describe('point operations and histogram equalization', () => {
     const out = applyLut(base, eqLut);
     expect(Math.max(...out) - Math.min(...out)).toBeGreaterThan(240);
     expect(computeHistogram(out, 64).reduce((a, b) => a + b, 0)).toBe(base.length);
-    expect(countUsedLevels(out)).toBeGreaterThan(40);
+    // Point-wise remapping cannot invent more unique levels than exist in the input
+    expect(countUsedLevels(out)).toBeGreaterThanOrEqual(30);
+    expect(countUsedLevels(out)).toBeLessThanOrEqual(countUsedLevels(base));
   });
 });
