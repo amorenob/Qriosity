@@ -132,3 +132,16 @@
   definition: Segmentation by flooding a distance terrain from markers so meeting basins form region boundaries.
 - term: connected components
   definition: Maximal groups of adjacent foreground pixels labeled as distinct countable objects.
+
+- term: fourier transform
+  definition: A change of basis that re-expresses an image as a sum of sinusoidal waves of different frequencies, orientations and phases.
+- term: frequency
+  definition: How fast intensity varies across space. Low frequency = broad gradients and shapes; high frequency = fine edges and texture.
+- term: spectrum
+  definition: The grid of Fourier coefficients — one complex number per spatial frequency. Usually shown as log-magnitude with the zero frequency (DC) at the center.
+- term: magnitude
+  definition: The strength of each frequency component, |F(u,v)|. It says how much of each wave is present, but not where.
+- term: phase
+  definition: The shift of each sinusoid. Phase encodes where structure sits — swap two images' phases and the content follows the phase.
+- term: dc
+  definition: The zero-frequency coefficient: the average brightness of the whole image.

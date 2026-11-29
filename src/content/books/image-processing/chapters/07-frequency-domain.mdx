@@ -3,15 +3,126 @@ title: Frequency domain
 part: 2
 order: 7
 summary: >-
-  2D Fourier transform, magnitude vs phase, spectral low/high-pass filtering, the convolution
-  theorem, and DCT/JPEG.
+  Every image is a recipe of waves. Re-express it as a sum of sinusoids and blurring, sharpening
+  and compression all become keeping some frequencies and throwing the rest away.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - FourierExplorer
-sources: []
-verified: false
+  - FourierFigure
+sources:
+  - author: Cooley & Tukey
+    title: An algorithm for the machine calculation of complex Fourier series
+    year: 1965
+  - author: Ahmed, Natarajan & Rao
+    title: Discrete cosine transform
+    year: 1974
+  - author: Oppenheim & Schafer
+    title: Discrete-Time Signal Processing
+    year: 2009
+  - author: Gonzalez & Woods
+    title: Digital Image Processing (ch. 4)
+    year: 2018
+verified: true
+updated: "2026-05-29"
+readingMinutes: 12
 ---
 
-2D Fourier transform, magnitude vs phase, spectral low/high-pass filtering, the convolution theorem, and DCT/JPEG.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import FourierFigure from '../../../../figures/image-processing/FourierFigure';
+
+<Opening
+  chapter="Chapter 7"
+  title="Frequency domain"
+  dek="Every image is a recipe of waves. Re-express it as a sum of sinusoids and a whole toolbox opens up — blurring, sharpening and compression all become the same move: keeping some frequencies and throwing the rest away."
+  readingMinutes={12}
+/>
+
+<Spread id="fourier" label="2D Fourier transform & spectral filtering">
+  <Step state={{ mode: 'reconstruct', imgKey: 'shapes', keepPct: 8 }}>
+    ## Images as waves
+
+    Pluck a guitar string and the note you hear is a blend of pure tones. The <Term term="fourier transform">Fourier transform</Term> does the same thing for an image: it decomposes the picture into pure 2-D <Term>frequency</Term> patterns — smooth ripples of light and dark at every orientation and scale.
+
+    Add up enough of those ripples, each at the right strength, and you rebuild the image exactly. The remarkable part: most of the picture lives in just a *few* of them. Keep only the strongest 8% of coefficients and the image is already recognizable — that is the same insight that makes JPEG work.
+
+    <Depth level="mechanics">
+      ### The 2D DFT
+
+      The 2-D <Term term="fourier transform">discrete Fourier transform</Term> (DFT) maps an $N \times N$ image $f(x, y)$ to an $N \times N$ grid of complex coefficients $F(u, v)$:
+
+      $$F(u, v) = \sum_{x=0}^{N-1} \sum_{y=0}^{N-1} f(x, y) \, e^{-2\pi i (u x + v y) / N}$$
+
+      Each coefficient is one wave. Its <Term>magnitude</Term> says how strong that wave is; its <Term>phase</Term> says where it sits. The <Term term="dc">DC</Term> term $F(0, 0)$ is just the average brightness.
+    </Depth>
+
+    <Depth level="deep">
+      ### FFT complexity
+
+      A direct DFT costs `O(N²)` per output, or `O(N⁴)` for an $N \times N$ image. The transform is *separable*, so doing rows then columns drops it to `O(N³)` — which is exactly how the figure computes it on this $64 \times 64$ grid.
+
+      The Fast Fourier Transform exploits the symmetry of the twiddle factors to reach `O(N log N)` per 1-D transform, so a full image is `O(N² log N)`. This is why FFT-based convolution overtakes the direct spatial sum once kernels get large.
+    </Depth>
+  </Step>
+
+  <Step state={{ mode: 'reconstruct', imgKey: 'shapes', keepPct: 3 }}>
+    ### Magnitude & phase
+
+    Look at where the highlighted coefficients sit when you drop to just 3% of the spectrum: almost all of the energy hugs the center, where the low frequencies live.
+
+    <Depth level="mechanics">
+      The <Term>spectrum</Term> plots log-magnitude with DC shifted to the center. But structure actually lives in the *phase*: swap the phase of one photo onto the magnitude of another and the content follows the phase, not the magnitude.
+    </Depth>
+
+    <Depth level="deep">
+      ### DCT & JPEG
+
+      JPEG uses the closely-related Discrete Cosine Transform on 8×8 blocks, then *quantizes* — coarsely rounding the high-frequency coefficients to zero. Crank the compression and you see the 8×8 blocking artifacts: the high frequencies, gone. Wavelets generalize this to a multi-resolution basis (JPEG-2000), localizing in both space and frequency at once.
+    </Depth>
+  </Step>
+
+  <Step state={{ mode: 'filter', imgKey: 'shapes', filter: 'low', radius: 10 }}>
+    ## Low vs high frequency
+
+    **Low frequencies** are the broad shapes and gradients — the gist of the scene. **High frequencies** are the fine print: edges, texture, noise. Delete the highs with a low-pass mask and the image blurs.
+
+    <Depth level="mechanics">
+      ### Filtering in frequency
+
+      The convolution theorem is the punchline: convolution in space equals multiplication in frequency. So a blur (a low-pass <Term>kernel</Term>) is just multiplying the spectrum by a mask that keeps the center and zeroes the rim.
+
+      $$f * g \;\rightleftharpoons\; F \cdot G$$
+    </Depth>
+  </Step>
+
+  <Step state={{ mode: 'filter', imgKey: 'shapes', filter: 'high', radius: 10 }}>
+    <Predict prompt="If you invert the mask and keep only frequencies outside radius 10 (high-pass), what remains of the shapes image?">
+      Only the sharp boundaries and the fine striped patch survive — flat regions and the DC average brightness disappear, leaving outlines.
+    </Predict>
+
+    Keep only the highs and you are left with the outlines. Try switching between **Reconstruct** (top coefficients) and **Filter** (low-, high-, and band-pass), or switch to the **Stripes** image to see how a pure periodic pattern collapses to sharp spectral spikes.
+
+    <Callout kind="live" title="Try it yourself">
+      Switch between **Reconstruct** (rebuild from the top coefficients) and **Filter** (low/high/band-pass). Watch the highlighted cells in the spectrum — they cluster near the center, where the low frequencies live.
+    </Callout>
+  </Step>
+
+  <Figure slot="figure" caption="Real 64×64 separable 2D DFT: top-k energy reconstruction and radial low/high/band-pass filtering.">
+    <FourierFigure client:visible />
+  </Figure>
+</Spread>
+
+<Remember>
+  Every image is a sum of 2-D sinusoids: low frequencies carry broad shapes and gradients, high frequencies carry edges and texture, phase locates structure, and spatial convolution equals spectral multiplication.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Cooley & Tukey', title: 'An algorithm for the machine calculation of complex Fourier series', year: 1965 },
+    { author: 'Ahmed, Natarajan & Rao', title: 'Discrete cosine transform', year: 1974 },
+    { author: 'Oppenheim & Schafer', title: 'Discrete-Time Signal Processing', year: 2009 },
+    { author: 'Gonzalez & Woods', title: 'Digital Image Processing (ch. 4)', year: 2018 },
+  ]}
+/>
