@@ -63,3 +63,16 @@
   definition: "A convolution rewired to upsample: each input value stamps a kernel onto a larger output. Also (misleadingly) called deconvolution."
 - term: checkerboard artifacts
   definition: "Grid-like patterns from transposed convs when kernel size isn't divisible by stride — uneven overlap of the stamped kernels."
+
+- term: computation graph
+  definition: "The network unrolled as a DAG of elementary operations — the data structure both the forward pass and backprop walk."
+- term: backpropagation
+  definition: "Reverse-mode automatic differentiation applied to a network: one backward sweep computes the loss's gradient w.r.t. every parameter."
+- term: reverse-mode autodiff
+  definition: "Differentiate from outputs to inputs, reusing shared sub-gradients; costs ~one extra forward pass regardless of parameter count."
+- term: forward-mode autodiff
+  definition: "Differentiate from inputs to outputs — one pass per input dimension; great for few inputs, hopeless for millions of weights."
+- term: gradient checking
+  definition: "Verifying analytic gradients against finite differences (f(θ+ε)−f(θ−ε))/2ε on a few coordinates."
+- term: vjp
+  definition: "Vector–Jacobian product: what one backprop step through an operation actually computes, without materializing the Jacobian."

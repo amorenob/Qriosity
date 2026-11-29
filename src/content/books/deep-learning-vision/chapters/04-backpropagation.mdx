@@ -3,15 +3,123 @@ title: Backpropagation
 part: 1
 order: 4
 summary: >-
-  The chain rule on a computation graph, reverse-mode automatic differentiation, and gradient
-  checking.
+  Reverse-mode automatic differentiation on a computation graph: one forward sweep caches values,
+  one backward sweep assigns gradient blame to every weight.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - BackpropViz
-sources: []
-verified: false
+  - BackpropFigure
+sources:
+  - "Rumelhart, Hinton & Williams, Learning representations by back-propagating errors (1986)"
+  - "Pearlmutter, Fast exact multiplication by the Hessian (1994)"
+  - "Chen et al., Training deep nets with sublinear memory cost (2016)"
+  - "Baydin et al., Automatic differentiation in machine learning: a survey (2018)"
+verified: true
+readingTime: "11 min"
 ---
 
-The chain rule on a computation graph, reverse-mode automatic differentiation, and gradient checking.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import BackpropFigure from '@figures/deep-learning-vision/BackpropFigure';
+
+<Opening
+  eyebrow="Part 1 · Ch. 4"
+  title="Backpropagation"
+  promise="A network with a million weights makes a mistake. Which weight should change, and by how much? Backpropagation answers for all million at the cost of roughly one extra forward pass — it's the chain rule, organized so nothing is computed twice."
+  readingTime="11 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="backprop">
+  <Step state={{ view: 'forward', x1: 1.0, x2: -0.5, y: '1' }}>
+    ## Assigning blame
+
+    Think of the network's prediction as the output of an assembly line: each station (layer) transforms what it receives and passes it on. When the final product is wrong, you need to assign blame — not to one station, but proportionally, to every adjustable dial in the building. <Term>Backpropagation</Term> is the blame-assignment algorithm: start at the error, walk backwards through the line, and at each station ask "how much did *your* dials contribute?"
+
+    ### Two sweeps over one graph
+
+    The trick is that blame factorizes. A weight deep in the network influences the loss only *through* the stations after it — so its share of blame is a product of per-station sensitivities, and those sensitivities can be computed once and reused by every weight upstream. One forward sweep records what each station did; one backward sweep distributes blame. Total cost: about twice a prediction.
+
+    <Depth level="mechanics">
+      ### The chain rule, bookkept
+
+      Write the network as a <Term>computation graph</Term> of elementary ops. The forward pass computes and *caches* each node's value. The backward pass visits nodes in reverse topological order, computing $\partial L / \partial \text{node}$ by the <Term>chain rule</Term> — multiply the downstream gradient by the local derivative, summing over branches where a value feeds several consumers.
+    </Depth>
+  </Step>
+
+  <Step state={{ view: 'backward', x1: 1.0, x2: -0.5, y: '1' }}>
+    ## Reading the backward picture
+
+    Flip to **Backward gradients**: warm edges push the loss up, cool ones pull it down, and thicker edges carry stronger blame.
+
+    <Depth level="mechanics">
+      For the figure's weight $w_{11}$, read the factors straight off the graph:
+
+      $$\frac{\partial L}{\partial w_{11}} = (\hat{y} - y) \cdot v_1 \cdot (1 - h_1^2) \cdot x_1$$
+
+      — output error, times the path weight, times $\tanh$'s local slope, times the input. Every term is either cached from the forward pass or a weight. That cache is why training takes memory: activations must survive until the backward sweep reaches them.
+    </Depth>
+
+    <Callout kind="live" title="Try it yourself">
+      Click **GD step** repeatedly in backward view: weights move opposite their gradients, the loss falls, and blame shrinks toward zero as the network gets it right.
+    </Callout>
+  </Step>
+
+  <Step state={{ view: 'backward', x1: 1.0, x2: -0.5, y: '0' }}>
+    ### Flipping the target
+
+    Three things worth noticing in the figure. Flip the *target* from `y = 1` to `y = 0`: every gradient instantly reverses sign — blame is always relative to what you wanted. Drag an input toward zero: the gradients of its weights fade with it (a silent input can't be blamed). And after enough GD steps the whole backward view goes quiet: convergence isn't "the network stopped moving", it's "no dial has any blame left to act on."
+
+    <Predict
+      question="If you drag input x₁ all the way to 0.0, what happens to the gradients ∂L/∂w₁₁ and ∂L/∂w₂₁?"
+      options={["Both become exactly 0 — a silent input gets zero blame", "They double to compensate", "Only ∂L/∂w₁₁ changes"]}
+      answer="Both become exactly 0 — a silent input gets zero blame"
+    >
+      Because $\partial L / \partial w_{j1} = (\partial L / \partial z_j) \cdot x_1$, multiplying by $x_1 = 0$ zeroes every weight gradient connected to that input.
+    </Predict>
+  </Step>
+
+  <Figure slot="figure" caption="A 2→2→1 tanh/sigmoid computation graph: switch between forward values and backward gradients, nudge inputs, or take GD steps.">
+    <BackpropFigure client:visible />
+  </Figure>
+</Spread>
+
+<Depth level="mechanics">
+  ## Why reverse mode wins
+
+  Autodiff comes in two directions. <Term term="forward-mode autodiff">Forward mode</Term> propagates derivatives input→output: one sweep per input dimension — fine for $f: \mathbb{R}^2 \to \mathbb{R}^{1000}$, absurd for a million weights. <Term term="reverse-mode autodiff">Reverse mode</Term> propagates output→input: one sweep per *output* — and training has exactly one output, the scalar loss. Each op only ever needs its <Term term="vjp">vector–Jacobian product</Term>, never the full Jacobian: a framework is, at heart, a library of (forward, VJP) pairs plus a topological sort. Backprop is just reverse-mode autodiff applied to a neural network — the insight is the bookkeeping, not the calculus.
+
+  ## Gradient checking
+
+  The analytic gradient has a referee: $(L(\theta + \varepsilon) - L(\theta - \varepsilon)) / (2\varepsilon)$ with $\varepsilon \approx 10^{-5}$, compared by relative error ($\sim 10^{-7}$ in `float64` is healthy; $10^{-2}$ means a bug). <Term term="gradient checking">Check</Term> a handful of random coordinates, in double precision, with regularization and dropout disabled. Custom layers deserve this test; framework layers already had it.
+
+  <Callout kind="note" title="Common bugs, in blame order">
+    Forgetting to zero gradients between steps (they accumulate by design); a non-differentiable op silently cutting the graph (`argmax`, rounding, detached tensors); shape-broadcasting errors that backprop "through" without complaint; and loss scales that underflow `fp16` — the reason mixed-precision training multiplies the loss before backward and divides after.
+  </Callout>
+</Depth>
+
+<Depth level="deep">
+  ## Memory: the real constraint
+
+  Caching every activation costs `O(depth × batch × width)` — at GPT scale, far more than the weights. Gradient checkpointing (Chen et al. 2016) trades compute for memory: cache only every $k$-th activation, re-compute the rest during the backward sweep — $\sqrt{n}$ memory for ~30% extra compute, and the reason large-model training fits on real hardware. Reversible architectures (RevNets) go further: layers whose inputs are reconstructable from outputs need no cache at all. FlashAttention applies the same philosophy to attention: recompute rather than store the $N^2$ matrix. "What do we keep for backward?" is now an architecture-design question.
+
+  ## Beyond first order
+
+  The Hessian is too big to form, but Hessian-*vector* products cost just one more backward pass (Pearlmutter 1994) — enough to power curvature estimates, influence functions, and second-order optimizers like K-FAC that approximate natural gradients with Kronecker factors. Differentiating *through* optimization (unrolled inner loops, implicit function theorem) underpins meta-learning and hyperparameter gradients. And as a biological footnote: brains almost certainly don't do weight-symmetric backprop (the "weight transport problem"); feedback alignment shows random feedback weights can still train networks — backprop is an engineering optimum, not a law of nature.
+</Depth>
+
+<Remember>
+  Backpropagation is reverse-mode automatic differentiation: cache activations during the forward sweep, then walk the computation graph backward multiplying local derivatives so every weight gets its exact gradient in a single pass.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Rumelhart, Hinton & Williams', title: 'Learning representations by back-propagating errors', year: '1986' },
+    { author: 'Pearlmutter', title: 'Fast exact multiplication by the Hessian', year: '1994' },
+    { author: 'Chen et al.', title: 'Training deep nets with sublinear memory cost', year: '2016' },
+    { author: 'Baydin et al.', title: 'Automatic differentiation in machine learning: a survey', year: '2018' },
+  ]}
+/>
