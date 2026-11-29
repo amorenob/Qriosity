@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this project is becoming
 
-VisionLab (a computer-vision knowledge base) is being turned into **Folio** (working name), a library of interactive books: CV shelf, *Why Boats Float*, *How Things Fly*, *The Endgame Atlas*, *Opening Ideas*. Each chapter is a sequence of spreads: a sticky figure on the left, prose on the right, and the active paragraph drives the figure. Design: [`docs/superpowers/specs/2026-11-28-interactive-library-design.md`](docs/superpowers/specs/2026-11-28-interactive-library-design.md). Roadmap phases P0–P6 are in §6 there.
+VisionLab (a computer-vision knowledge base) is being turned into **Qriosity**, a library of interactive books: CV shelf, *Why Boats Float*, *How Things Fly*, *The Endgame Atlas*, *Opening Ideas*. Each chapter is a sequence of spreads: a sticky figure on the left, prose on the right, and the active paragraph drives the figure. Design: [`docs/superpowers/specs/2026-11-28-interactive-library-design.md`](docs/superpowers/specs/2026-11-28-interactive-library-design.md). Roadmap phases P0–P6 are in §6 there.
 
 **What to build next:** [`syllabus/`](syllabus/README.md), one syllabus per book with figure specs (*shows · manipulate · aha*). The original CV roadmap now lives in `syllabus/vision/` (it was `todo/`).
 

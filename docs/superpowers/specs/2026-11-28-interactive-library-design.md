@@ -85,7 +85,7 @@ The CV regrouping is a proposal (owner may adjust); book ids are stable once pub
 
 **Routes:** `/<book>/` and `/<book>/<chapter>/`, generated dynamically from the `books`/`chapters` collections. Old routes (`/foundations/*`, `/deep-learning/*`, pillar landings) get `redirects` in `astro.config.mjs`. `/experiments` survives as a library-level page.
 
-**Library name:** working name **"Folio"** (one constant + mark); final name is the owner's.
+**Library name:** **Qriosity** (owner's choice, 2026-11-28; repo `qriosity`). The CV shelf keeps the name *VisionLab*. The name lives in one constant + the mark.
 
 ### 5.2 Spread engine (the core contract)
 - `Spread.astro` renders a two-column grid: `figure` slot (sticky) left, steps right.
@@ -141,4 +141,4 @@ Full spec in `docs/handbook/02-visual-style.md` and `03-motion.md`. Headline: te
 ## 8. Open for the owner
 - GitHub repo name/URL and visibility; how this machine authenticates (`gh` is not installed; the GitHub connector failed to connect).
 - Licenses (proposal: code MIT, prose + figures CC BY 4.0).
-- Final library name.
+
