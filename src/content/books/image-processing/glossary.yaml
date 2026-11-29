@@ -114,3 +114,21 @@
   definition: Spacing inserted between kernel taps, enlarging the receptive field without adding weights.
 - term: receptive field
   definition: The region of input pixels that influences a single output cell.
+- term: median filter
+  definition: Replace each pixel with the median of its neighborhood — a rank vote that extreme outliers cannot sway.
+- term: bilateral filter
+  definition: An edge-aware blur whose weights depend on both spatial distance and intensity similarity.
+- term: structuring element
+  definition: The shaped window (square, cross, disc) slid over a mask by morphological operators to define scale and direction.
+- term: erosion
+  definition: Keep a foreground pixel only if the whole structuring element fits inside the foreground, shrinking shapes.
+- term: opening
+  definition: Erosion followed by dilation — deletes specks smaller than the structuring element while preserving overall size.
+- term: closing
+  definition: Dilation followed by erosion — fills holes and gaps thinner than the structuring element while preserving overall size.
+- term: distance transform
+  definition: Maps each foreground pixel to its distance from the nearest background pixel, turning a mask into terrain.
+- term: watershed
+  definition: Segmentation by flooding a distance terrain from markers so meeting basins form region boundaries.
+- term: connected components
+  definition: Maximal groups of adjacent foreground pixels labeled as distinct countable objects.

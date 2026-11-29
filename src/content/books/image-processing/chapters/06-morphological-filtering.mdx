@@ -2,17 +2,141 @@
 title: Nonlinear & morphological filtering
 part: 2
 order: 6
-summary: >-
-  Edge-preserving median and bilateral filters, structuring elements, erosion, dilation, opening,
-  and closing.
-depths:
-  - intuition
-status: planned
-figures:
-  - BilateralVsGaussian
-  - MorphologyLab
-sources: []
+summary: Edge-preserving median and bilateral filters, structuring elements, erosion, dilation, opening, and closing.
+readingTime: 11 min
+depths: [intuition, mechanics, deep]
+status: published
+figures: [DenoiseCompareFigure, MorphologyFigure]
+sources:
+  - "Serra, Image analysis and mathematical morphology (1982)"
+  - "Perona & Malik, Scale-space and edge detection using anisotropic diffusion (1990)"
+  - "Tomasi & Manduchi, Bilateral filtering for gray and color images (1998)"
+  - "Buades, Coll & Morel, A non-local algorithm for image denoising (2005)"
+  - "He, Sun & Tang, Guided image filtering (2010)"
 verified: false
 ---
+import {
+  Opening,
+  Spread,
+  Step,
+  Figure,
+  Depth,
+  Term,
+  Callout,
+  Predict,
+  Remember,
+  Sources,
+} from '@kit/astro';
+import DenoiseCompareFigure from '@figures/image-processing/DenoiseCompareFigure';
+import MorphologyFigure from '@figures/image-processing/MorphologyFigure';
 
-Edge-preserving median and bilateral filters, structuring elements, erosion, dilation, opening, and closing.
+<Opening
+  eyebrow="Part 2 · Ch. 6"
+  title="Nonlinear & morphological filtering"
+  promise="Break linearity to denoise without smearing edges via median and bilateral filters, and sculpt binary masks with morphological opening and closing."
+  readingTime="11 min"
+  status="published"
+/>
+
+<Spread id="denoise" heading="Votes and similarity instead of blind averaging" figureLabel="Fig. 6.1 — Gaussian vs Median vs Bilateral">
+  <Figure
+    slot="figure"
+    n="6.1"
+    caption="A crisp synthetic test card corrupted by Gaussian or salt-and-pepper noise and denoised with Gaussian 5×5, Median 3×3, and Bilateral 7×7 filters."
+    model="5×5 separable Gaussian (σ≈1.1), 3×3 median, 7×7 bilateral (σ_s=2)"
+  >
+    <DenoiseCompareFigure client:visible spread="denoise" />
+  </Figure>
+
+  <Step id="denoise-gaussian" state={{ noiseKind: 'gaussian', amount: 0.12, sigmaR: 0.15 }}>
+    A Gaussian blur removes noise the way a steamroller removes potholes: effectively, yet the road is not the same afterward. An edge is a place where neighboring pixels *disagree*, and linear averaging blends disagreeing sides into a blurry compromise.
+
+    Look at the bilateral panel on the right: the <Term>bilateral filter</Term> averages only among neighbors that *look similar* to the center pixel. Flat interiors get smoothed while the bright disc rim stays crisp, giving the lowest RMSE on Gaussian noise.
+
+    <Depth level="mechanics">
+      Each neighbor $q$ earns its bilateral weight twice — once for spatial proximity ($\sigma_s$) and once for tonal similarity ($\sigma_r$):
+
+      $$ w(p, q) = G_{\sigma_s}(\|p - q\|) \cdot G_{\sigma_r}\bigl(|I(p) - I(q)|\bigr) $$
+
+      Pixels across an edge differ by $\gg \sigma_r$, receive near-zero weight, and do not contaminate the average. As $\sigma_r \to \infty$, the bilateral degrades to a plain Gaussian blur.
+    </Depth>
+  </Step>
+
+  <Step id="denoise-saltpepper" state={{ noiseKind: 'saltpepper', amount: 0.16, sigmaR: 0.15 }}>
+    Switch the noise to **Salt & pepper**. The Gaussian smears every white or black impulse into a gray smudge, and the bilateral preserves the outlier because it looks unlike its neighbors.
+
+    The <Term>median filter</Term> swaps the average for an election: sort the neighborhood and pick the middle value. A lone extreme impulse is simply outvoted, so the median wipes salt-and-pepper noise clean while keeping both sides of an edge intact.
+
+    <Depth level="mechanics">
+      Fifty percent of a window would have to be corrupted before the median moves — compared with a single extreme pixel for a mean. The price: medians round sharp corners and erase thin strokes occupying less than half the window.
+    </Depth>
+
+    <Depth level="deep">
+      Beyond the bilateral sit Perona–Malik anisotropic diffusion, Non-Local Means (matching whole *patches* anywhere in the image — the conceptual ancestor of BM3D and vision self-attention), and the $O(1)$ Guided Filter (He et al.) used in mobile ISPs.
+    </Depth>
+  </Step>
+</Spread>
+
+<Spread id="morph" heading="Sculpting binary shapes" figureLabel="Fig. 6.2 — Morphological operators">
+  <Figure
+    slot="figure"
+    n="6.2"
+    caption="A 56×56 binary mask with exterior noise specks and interior holes. Orange pixels were removed by the operator; green pixels were added."
+    model="binary set morphology with 3×3 cross, 3×3 square, and 5×5 square structuring elements"
+  >
+    <MorphologyFigure client:visible spread="morph" />
+  </Figure>
+
+  <Step id="morph-erode" state={{ op: 'erode', se: 'square3' }}>
+    After thresholding, an image becomes pure binary shape. Mathematical morphology probes that mask with a small template — the <Term>structuring element</Term>. <Term>Erosion</Term> keeps a pixel only if the whole template fits inside the foreground: every boundary shrinks, stray specks vanish, and interior holes widen.
+
+    <Depth level="mechanics">
+      For binary mask $A$ and structuring element $B$, erosion $A \ominus B$ keeps $x$ iff $B$ centered at $x$ lies wholly inside $A$; <Term>dilation</Term> $A \oplus B$ marks every $x$ where $B$ overlaps $A$. On grayscale images, erosion and dilation generalize to local min and max rank filters.
+    </Depth>
+  </Step>
+
+  <Step id="morph-open" state={{ op: 'open', se: 'square3' }}>
+    Alone, erosion and dilation distort object sizes. Composed, they become selective: <Term>opening</Term> (erode, then dilate) deletes specks too small to survive erosion while regrowing the main blobs back to their original size. Look at all the orange-tinted specks stripped away outside the shape while the discs stay intact.
+  </Step>
+
+  <Step id="morph-close" state={{ op: 'close', se: 'square3' }}>
+    <Term>Closing</Term> (dilate, then erode) performs the mirror image: green-tinted pixels seal interior holes and thin cracks while returning the outer rim to its original footprint. Switch to **5×5 sq** and watch how structuring element size sets a hard threshold on which thin features survive.
+
+    <Callout kind="note" title="Pick the structuring element like a kernel">
+      A disc treats every direction equally; a horizontal bar preserves only horizontal strokes (useful for text lines); and its width decides what counts as "too small".
+    </Callout>
+
+    <Depth level="mechanics">
+      Opening $A \circ B = (A \ominus B) \oplus B$ and closing $A \bullet B = (A \oplus B) \ominus B$ are *idempotent*: applying them a second time changes nothing further. Differences build detectors: dilation minus erosion extracts boundaries (morphological gradient); image minus opening isolates small bright features (top-hat); closing minus image isolates dark pits (black-hat).
+    </Depth>
+
+    <Depth level="deep">
+      From clean binary masks, the <Term>distance transform</Term> turns foreground pixels into elevation equal to distance from the background. Flooding that terrain from its peaks yields <Term>watershed</Term> segmentation for separating touching blobs, while <Term>connected components</Term> labeling assigns each surviving region a distinct object ID.
+    </Depth>
+  </Step>
+</Spread>
+
+<Predict
+  question="You have a binary mask with isolated 1-pixel noise specks floating outside a large solid disc. Which single morphological operation removes the specks while preserving the disc's original diameter?"
+  options={["Erosion alone", "Dilation alone", "Opening (erode then dilate)", "Closing (dilate then erode)"]}
+  answer="Opening (erode then dilate)"
+>
+  Erosion removes the 1-pixel specks *and* shrinks the disc; following immediately with dilation regrows the surviving disc back to its original size while the erased specks stay gone. That composition is **opening**.
+</Predict>
+
+<Remember>
+- **Linear averages blur edges.** Median rank filters defeat impulse noise; bilateral filters weight by both distance and intensity similarity to keep edges sharp.
+- **Erosion shrinks; dilation grows.** Both are min/max operations over a shaped structuring element.
+- **Opening removes specks; closing fills holes.** Both are idempotent projections preserving larger structures' size.
+- **Structuring element geometry defines scale.** Anything narrower than the structuring element vanishes under opening or fuses under closing.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Jean Serra', title: 'Image analysis and mathematical morphology', year: '1982', note: 'Academic Press' },
+    { author: 'Pietro Perona & Jitendra Malik', title: 'Scale-space and edge detection using anisotropic diffusion', year: '1990', note: 'IEEE TPAMI' },
+    { author: 'Carlo Tomasi & Roberto Manduchi', title: 'Bilateral filtering for gray and color images', year: '1998', note: 'ICCV' },
+    { author: 'Antoni Buades, Bartomeu Coll & Jean-Michel Morel', title: 'A non-local algorithm for image denoising', year: '2005', note: 'CVPR' },
+    { author: 'Kaiming He, Jian Sun & Xiaoou Tang', title: 'Guided image filtering', year: '2010', note: 'ECCV' },
+  ]}
+/>
