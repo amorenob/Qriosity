@@ -2,16 +2,107 @@
 title: Linear filtering & convolution
 part: 2
 order: 5
-summary: >-
-  Correlation vs convolution, sliding kernels, stride, padding, dilation, smoothing, derivatives,
-  and boundary handling.
-depths:
-  - intuition
-status: planned
-figures:
-  - ConvDemo
-sources: []
+summary: Correlation vs convolution, sliding kernels, stride, padding, dilation, smoothing, derivatives, and boundary handling.
+readingTime: 14 min
+depths: [intuition, mechanics, deep]
+status: published
+figures: [ConvolutionFigure]
+sources:
+  - "LeCun et al., Gradient-based learning applied to document recognition (1998)"
+  - "Simonyan & Zisserman, Very deep convolutional networks (VGG, 2014)"
+  - "Yu & Koltun, Multi-scale context aggregation by dilated convolutions (2016)"
+  - "Howard et al., MobileNets: efficient CNNs for mobile vision (2017)"
 verified: false
 ---
+import {
+  Opening,
+  Spread,
+  Step,
+  Figure,
+  Depth,
+  Term,
+  Callout,
+  Predict,
+  Remember,
+  Sources,
+} from '@kit/astro';
+import ConvolutionFigure from '@figures/image-processing/ConvolutionFigure';
 
-Correlation vs convolution, sliding kernels, stride, padding, dilation, smoothing, derivatives, and boundary handling.
+<Opening
+  eyebrow="Part 2 · Ch. 5"
+  title="Linear filtering & convolution"
+  promise="Slide a 3×3 stencil over a pixel grid and see how kernel weights, stride, padding, and dilation shape every feature map."
+  readingTime="14 min"
+  status="published"
+/>
+
+<Spread id="conv" heading="Sliding and summing" figureLabel="Fig. 5.1 — 2D convolution playground">
+  <Figure
+    slot="figure"
+    n="5.1"
+    caption="A 9×9 input grid convolved with a 3×3 kernel. Hover or click any output cell to inspect its receptive field and multiply-accumulate sum."
+    model="2D discrete cross-correlation with zero-padding"
+  >
+    <ConvolutionFigure client:visible spread="conv" />
+  </Figure>
+
+  <Step id="conv-slide" state={{ imgKey: 'glyph', kerKey: 'sobel-x', stride: 1, pad: 1, dil: 1, focusR: 2, focusC: 6 }}>
+    Imagine a tiny <Term>kernel</Term> — a 3×3 stencil — laid on the top-left corner of an image. You multiply each weight by the pixel under it, add up the nine results, and write that single number into a new image. Then you slide the stencil one step to the right and repeat. That sliding-and-summing is all a convolution is.
+
+    The new image it produces is a <Term>feature map</Term>. Different stencils reveal different things: Sobel X finds vertical edges, Gaussian blurs, and Sharpen boosts the center. Deep networks *learn* these stencil weights instead of choosing them by hand.
+
+    <Depth level="mechanics">
+      Formally, what CNNs call "convolution" is *cross-correlation*: the kernel is not flipped. For an input $I$ and kernel $K$, each output value is a sum of element-wise products over the kernel's footprint:
+
+      $$ S(i, j) = \sum_m \sum_n I(i + m,\, j + n) \cdot K(m, n) $$
+    </Depth>
+  </Step>
+
+  <Step id="conv-stride-pad" state={{ imgKey: 'glyph', kerKey: 'sobel-x', stride: 2, pad: 1, dil: 1, focusR: 1, focusC: 3 }}>
+    <Term>Stride</Term> is how big a step the stencil takes — pushing stride from 1 to 2 halves the feature map from 9×9 down to 5×5. <Term>Padding</Term> adds a zero border so the stencil can sit over the very edge pixels without falling off; set padding to 0 and the borders shrink away.
+
+    <Depth level="mechanics">
+      With stride $s$, padding $p$, and <Term>dilation</Term> $d$, a $k \times k$ kernel over an $n \times n$ input produces an output of side length:
+
+      $$ n_{\text{out}} = \left\lfloor \frac{n + 2p - d(k - 1) - 1}{s} \right\rfloor + 1 $$
+
+      In PyTorch, `F.conv2d(x, weight, stride=2, padding=1, dilation=1)` allocates its output with this exact formula.
+    </Depth>
+  </Step>
+
+  <Step id="conv-dilation" state={{ imgKey: 'circle', kerKey: 'gauss', stride: 1, pad: 1, dil: 2, focusR: 3, focusC: 3 }}>
+    <Term>Dilation</Term> spreads the stencil's taps apart so a 3×3 kernel covers a 5×5 footprint without adding parameters. Look at the highlighted cells in the input grid on the right — the nine taps now skip every other pixel, expanding the <Term>receptive field</Term> immediately.
+
+    <Callout kind="note" title="Receptive fields grow with depth">
+      Stack two 3×3 convolutions (stride 1) and each output cell sees a 5×5 input window. Dilation grows that window even faster without adding weights.
+    </Callout>
+
+    <Depth level="deep">
+      A dense 2D convolution costs $O(n^2 k^2 C_{\text{in}} C_{\text{out}})$ multiply-accumulates. A 2D Gaussian kernel is rank-1 and factors into two 1D $k \times 1$ passes ($2k$ ops instead of $k^2$); depthwise-separable convolutions (MobileNet) extend separability across channels. In the spectral view, spatial convolution is frequency-domain multiplication, beating direct summation via FFT once $k \gtrsim 11$.
+    </Depth>
+  </Step>
+</Spread>
+
+<Predict
+  question="You run a 3×3 convolution with stride s = 2, padding p = 1, and dilation d = 1 over a 32×32 image. What is the output spatial size?"
+  options={["32×32", "30×30", "16×16", "15×15"]}
+  answer="16×16"
+>
+  Plugging $n = 32, k = 3, s = 2, p = 1, d = 1$ into $\lfloor (n + 2p - d(k-1) - 1)/s \rfloor + 1$ gives $\lfloor (32 + 2 - 2 - 1)/2 \rfloor + 1 = \lfloor 31/2 \rfloor + 1 = 15 + 1 = 16$, so the output is **16×16**.
+</Predict>
+
+<Remember>
+- **Convolution is sliding multiply-accumulate.** Each output cell is the dot product between the kernel and its local input patch.
+- **Kernel weights decide what gets detected.** Derivative stencils (Sobel, Laplacian) highlight edges; normalized positive weights (Gaussian) blur.
+- **Stride shrinks, padding preserves borders, dilation widens reach.** Output side is $\lfloor (n + 2p - d(k-1) - 1)/s \rfloor + 1$.
+- **Separability cuts cost.** Rank-1 2D blurs factor from $k^2$ down to $2k$ operations per pixel.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Yann LeCun et al.', title: 'Gradient-based learning applied to document recognition', year: '1998', note: 'Proc. IEEE' },
+    { author: 'Karen Simonyan & Andrew Zisserman', title: 'Very deep convolutional networks for large-scale image recognition (VGG)', year: '2014' },
+    { author: 'Fisher Yu & Vladlen Koltun', title: 'Multi-scale context aggregation by dilated convolutions', year: '2016', note: 'ICLR' },
+    { author: 'Andrew G. Howard et al.', title: 'MobileNets: efficient convolutional neural networks for mobile vision', year: '2017' },
+  ]}
+/>

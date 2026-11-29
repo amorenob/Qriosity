@@ -102,3 +102,15 @@
   definition: Mixing two images per pixel with weight α: out = α·A + (1−α)·B.
 - term: poisson blending
   definition: Compositing that pastes a patch's gradients instead of its pixels and solves Δf = Δg so lighting seams vanish.
+- term: kernel
+  definition: A small matrix of fixed or learnable weights slid across an image; also called a filter.
+- term: feature map
+  definition: The output grid produced by sliding a kernel across an input image or activation tensor.
+- term: stride
+  definition: The step size a kernel moves between positions; stride 2 halves the output resolution.
+- term: padding
+  definition: Extra border pixels (often zeros) added around an input so a kernel can visit edge pixels without shrinking output size.
+- term: dilation
+  definition: Spacing inserted between kernel taps, enlarging the receptive field without adding weights.
+- term: receptive field
+  definition: The region of input pixels that influences a single output cell.
