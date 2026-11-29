@@ -2,19 +2,261 @@
 title: Image formation
 part: 1
 order: 2
-summary: >-
-  Pinhole cameras and perspective projection, thin lenses and depth of field, Bayer demosaicing, and
-  sensor noise models.
-depths:
-  - intuition
-status: planned
-figures:
-  - PinholeFigure
-  - ThinLensFigure
-  - BayerFigure
-  - SensorNoiseFigure
-sources: []
+summary: Pinhole cameras and perspective projection, thin lenses and depth of field, Bayer demosaicing, and sensor noise models.
+readingTime: 15 min
+depths: [intuition, mechanics, deep]
+status: published
+figures: [PinholeFigure, ThinLensFigure, BayerFigure, SensorNoiseFigure]
+sources:
+  - "Szeliski, Computer Vision: Algorithms and Applications (2nd ed., 2022), ch. 2"
+  - "Hecht, Optics (5th ed., 2017), ch. 5"
+  - "Ray, Applied Photographic Optics (3rd ed., 2002), ch. 22"
+  - "Bayer, Color imaging array (US Patent 3,971,065, 1976)"
+  - "Foi et al., Practical Poissonian-Gaussian noise modeling for single-image raw data (IEEE TIP, 2008)"
+  - "Brooks et al., Unprocessing images for learned raw denoising (CVPR, 2019)"
 verified: false
 ---
+import {
+  Opening,
+  Spread,
+  Step,
+  Figure,
+  Depth,
+  Term,
+  Callout,
+  Predict,
+  Remember,
+  Sources,
+} from '@kit/astro';
+import PinholeFigure from '@figures/image-processing/PinholeFigure';
+import ThinLensFigure from '@figures/image-processing/ThinLensFigure';
+import BayerFigure from '@figures/image-processing/BayerFigure';
+import SensorNoiseFigure from '@figures/image-processing/SensorNoiseFigure';
 
-Pinhole cameras and perspective projection, thin lenses and depth of field, Bayer demosaicing, and sensor noise models.
+<Opening
+  eyebrow="Part 1 · Ch. 2"
+  title="Image formation"
+  promise="Follow a ray from a 3D scene through a pinhole and a lens onto a silicon grid, and predict what focal length, aperture, Bayer filtering, and light level will do to the pixels."
+  readingTime="15 min"
+  status="published"
+/>
+
+<Spread id="pinhole" heading="Light through a hole" figureLabel="Fig. 2.1 — Pinhole projection">
+  <Figure
+    slot="figure"
+    n="2.1"
+    caption="A 2.8 m house and a background cube 6 m behind it, projected through an ideal pinhole. Drag the house on the side-view bench or adjust the controls below."
+    model="ideal pinhole — zero aperture diameter, no diffraction"
+  >
+    <PinholeFigure client:visible spread="pinhole" />
+  </Figure>
+
+  <Step id="pinhole-inversion" state={{ f: 40, z: 8, dollyRatio: null, inverted: true }}>
+    Poke a tiny hole in one wall of a dark box and the outside world paints itself onto the opposite wall — upside down. Look at the side-view bench below the frame: the ray from the roof apex crosses straight through the <Term>pinhole camera</Term> opening and lands near the bottom of the sensor, while the floor lands near the top.
+
+    That simple crossing already creates the defining fact of computer vision: the world is three-dimensional, the image is two-dimensional, and depth is what gets collapsed. Switch **Sensor view** off when you want the upright picture your camera displays after flipping the readout.
+  </Step>
+
+  <Step id="pinhole-depth" state={{ f: 50, z: 8, dollyRatio: null, inverted: false }}>
+    Look at the house and the cube behind it. The house sits at 8 metres and fills the center of the frame; the cube sits 6 metres farther back and draws noticeably smaller, even though both are ordinary solid boxes.
+
+    Every ray passes through one point, so doubling an object's distance halves its height on the sensor. The sensor cannot tell a large far object from a small near one — it only records angles.
+
+    <Depth level="mechanics">
+      Put the pinhole at the origin with the $+Z$ axis pointing into the scene and the virtual upright image plane at distance $f$, the <Term>focal length</Term>. Similar triangles give <Term>perspective projection</Term>:
+
+      $$ u = f \cdot \frac{X}{Z}, \qquad v = f \cdot \frac{Y}{Z} $$
+
+      At the current state ($f = 50\text{ mm}$, $Z = 8.0\text{ m}$), our $2.8\text{ m}$ tall house projects to $h' = 50 \times 2.8 / 8.0 = 17.5\text{ mm}$ on the sensor. On a $24\text{ mm} \times 36\text{ mm}$ full-frame sensor, a $50\text{ mm}$ lens spans a $27^\circ$ vertical field of view.
+    </Depth>
+  </Step>
+
+  <Step id="pinhole-zoom-vs-walk" state={{ f: 90, z: 14.4, dollyRatio: null, inverted: false }}>
+    A common misconception is that zooming in and walking closer do the same thing. Watch what happened when we stepped back to 14.4 metres and lengthened the focal length to 90 mm: the house stayed almost the same size on the sensor, yet the background cube swelled dramatically beside it.
+
+    Zooming scales everything in the frame equally. Walking changes your distance to the foreground by a large fraction while changing your distance to the background by a much smaller fraction, so foreground and background rescale at different rates.
+
+    <Depth level="mechanics">
+      Projected height depends only on the ratio $f/Z$. Keeping $f/Z = 50/8 = 6.25\text{ mm/m}$ constant while moving from $Z = 8\text{ m}$ to $Z = 14.4\text{ m}$ requires $f = 90\text{ mm}$. Meanwhile the background cube moves from $Z + 6 = 14\text{ m}$ to $20.4\text{ m}$, so its scale ratio $f/(Z+6)$ rises from $3.57$ to $4.41\text{ mm/m}$ — a $24\%$ apparent growth.
+    </Depth>
+  </Step>
+
+  <Step id="pinhole-dolly" state={{ f: 31.25, z: 5, dollyRatio: 6.25, inverted: false }}>
+    We have now locked **Dolly zoom** so the focal length automatically compensates as you move. Drag the **Distance Z** slider or pull the teal handle on the bench from 5 m toward 16 m.
+
+    The house stays nailed to the exact same height in the frame while the background cube looms forward behind it — the classic Hitchcock *Vertigo* effect, isolating pure perspective change from magnification.
+  </Step>
+</Spread>
+
+<Spread id="thin-lens" heading="Why lenses, aperture & depth of field" figureLabel="Fig. 2.2 — Thin lens and circle of confusion">
+  <Figure
+    slot="figure"
+    n="2.2"
+    caption="A 50 mm thin lens focused at the dashed plane. Drag the scene point along the optical axis and stop the aperture down to shrink the circle of confusion on the sensor."
+    model="paraxial thin-lens model — ignores lens aberrations and diffraction"
+  >
+    <ThinLensFigure client:visible spread="thin-lens" />
+  </Figure>
+
+  <Step id="lens-focus" state={{ fNumber: 2.0, focusM: 3.0, pointM: 3.0 }}>
+    A pinhole produces a sharp image, but it starves the sensor of light because almost every ray hits the dark wall instead of the hole. Widen the hole and you collect more light, yet every scene point now smears into a wide patch.
+
+    A lens solves both problems at once: its curved glass gathers a wide cone of rays from one scene point and bends every ray in that cone back to a single point on the sensor. Look at the figure right now — the point sits at the 3.0 m focus plane, the entire cone converges right on the sensor, and the magnified spot on the right collapses to a crisp dot.
+
+    <Depth level="mechanics">
+      In the paraxial approximation, a thin lens of focal length $f$ brings an object at distance $z_o$ to focus at image distance $z_i$ according to the <Term>thin-lens equation</Term>:
+
+      $$ \frac{1}{z_o} + \frac{1}{z_i} = \frac{1}{f} $$
+
+      For $f = 50\text{ mm}$ and $z_o = 3000\text{ mm}$, the sharp sensor plane sits at $z_s = 50.85\text{ mm}$ behind the lens.
+    </Depth>
+  </Step>
+
+  <Step id="lens-defocus" state={{ fNumber: 2.0, focusM: 3.0, pointM: 6.0 }}>
+    The price of a lens is that perfect focus happens at only one distance. The scene point has moved to 6.0 m while the lens is still focused at 3.0 m.
+
+    Watch where the ray cone converges now: it crosses slightly in front of the sensor, then spreads out again before hitting the silicon. On the sensor, that point becomes a glowing disc — the <Term>circle of confusion</Term>. Look at the magnified spot inset: the red disc spills well outside the dashed 0.03 mm sharpness ring, so the verdict flips to **blurred**.
+
+    <Depth level="mechanics">
+      With aperture diameter $D = f/N$, similar triangles on the image side give the blur disc diameter on a sensor placed at $z_s$:
+
+      $$ c = D \cdot \frac{|z_i - z_s|}{z_i} $$
+
+      At $50\text{ mm}$ and $f/2$ ($D = 25\text{ mm}$), a point at $6.0\text{ m}$ produces $c \approx 0.21\text{ mm}$ — seven times wider than the $0.03\text{ mm}$ full-frame sharpness criterion.
+    </Depth>
+  </Step>
+
+  <Step id="lens-stop-down" state={{ fNumber: 8.0, focusM: 3.0, pointM: 4.0 }}>
+    Now stop the <Term>aperture</Term> down to $f/8$ and bring the point to 4.0 m. Watch the dark diaphragm blades close around the lens: the ray cone becomes four times narrower, the blur disc shrinks back inside the 0.03 mm ring, and the green sharp zone — the <Term>depth of field</Term> — widens across the bench.
+
+    The trade-off is light. Narrowing the opening from $f/2$ to $f/8$ cuts the open area by sixteen, leaving only 6% as much light reaching the sensor. Photographers constantly trade blur against exposure time and sensor noise.
+
+    <Depth level="mechanics">
+      Aperture is written as the <Term>f-number</Term> $N = f/D$. Because light gathered scales with area $\pi (D/2)^2 \propto 1/N^2$, each full stop ($\times\sqrt{2}$ in $N$) halves the light. At $50\text{ mm}$, $f/8$, focused at $3.0\text{ m}$ with $c_{\max} = 0.03\text{ mm}$, the sharp zone spans $2.34\text{ m}$ to $4.19\text{ m}$.
+    </Depth>
+
+    <Depth level="deep">
+      Setting $c = c_{\max}$ for an object at infinity gives the <Term>hyperfocal distance</Term>:
+
+      $$ H = f + \frac{f^2}{N \, c_{\max}} \approx 10.47\text{ m} \quad (50\text{ mm},\ f/8) $$
+
+      Focusing at $H$ keeps everything from $H/2 \approx 5.2\text{ m}$ to $\infty$ inside $c_{\max}$. Real lenses cannot keep sharpening forever as $N$ grows: past roughly $f/11$–$f/16$ on full frame, wave diffraction (the Airy disk) overtakes geometric defocus and softens the whole frame.
+    </Depth>
+  </Step>
+</Spread>
+
+<Spread id="bayer" heading="A sensor is colorblind" figureLabel="Fig. 2.3 — Bayer mosaic and demosaicing">
+  <Figure
+    slot="figure"
+    n="2.3"
+    caption="A 36×36 synthetic scene sampled through an RGGB Bayer color filter array (1 channel per photosite) and reconstructed back to full RGB."
+    model="ideal linear RGGB photosites — no optical low-pass filter or crosstalk"
+  >
+    <BayerFigure client:visible spread="bayer" />
+  </Figure>
+
+  <Step id="bayer-mosaic" state={{ algo: 'bilinear', zoomEdge: false, highlightPanel: 'mosaic' }}>
+    A silicon photosite cannot tell red light from blue light — it simply counts photons. To capture color with a single chip, cameras place a checkerboard of tiny colored filters directly over the sensor: the <Term>Bayer mosaic</Term>.
+
+    Look at the middle panel. Every photosite measures only one channel — red, or green, or blue — never all three. Half of the sites are green because human vision relies most heavily on green wavelengths to judge brightness and fine detail; red and blue get one quarter each.
+  </Step>
+
+  <Step id="bayer-demosaic" state={{ algo: 'bilinear', zoomEdge: false, highlightPanel: 'demosaic' }}>
+    Because each photosite records only one number, two thirds of the RGB values in every digital photograph were never directly measured. Software must invent the missing two channels at every pixel by looking at its neighbors — a step called <Term>demosaicing</Term>.
+
+    Compare panel 1 (the true scene) with panel 3 (reconstructed). Across smooth patches like the sky, averaging neighboring pixels recovers the color cleanly. The trouble starts at sharp boundaries.
+
+    <Depth level="mechanics">
+      The RGGB mosaic sub-samples green at $50\%$ spatial density and red/blue at $25\%$. Bilinear demosaicing averages the $2$–$4$ nearest same-color photosites inside a $3\times 3$ neighborhood — a linear low-pass interpolation that blurs across steep edges.
+    </Depth>
+  </Step>
+
+  <Step id="bayer-edge" state={{ algo: 'nearest', zoomEdge: true, highlightPanel: 'all' }}>
+    We have zoomed into a 10×10 window along the diagonal red roof edge and switched to **Nearest** interpolation. Look closely at panel 3: jagged colored blocks and faint false fringes appear right where red roof meets blue sky.
+
+    Toggle between **Nearest** and **Bilinear** in the controls below. Bilinear cuts the mean reconstruction error roughly in half, yet even bilinear bleeds faint color across the roof boundary because it averages blindly across the edge instead of along it.
+
+    <Callout kind="note" title="Color moiré is aliasing in disguise">
+      Fine repeating patterns past the mosaic's per-channel Nyquist limit alias differently in red, green, and blue — producing rainbow shimmer on striped shirts and brick walls. Many cameras place a weak optical low-pass filter in front of the sensor to blur away those frequencies before sampling.
+    </Callout>
+
+    <Depth level="deep">
+      Production image signal processors (ISPs) use gradient-corrected or edge-directed demosaicing (such as Malvar–He–Cutler) or learned neural networks, then apply white balance, color-space matrices, tone curves, sharpening, and JPEG compression. Each stage alters pixel statistics — which is why scientific imaging and high-end denoising operate on linear RAW data before the ISP runs.
+    </Depth>
+  </Step>
+</Spread>
+
+<Spread id="noise" heading="Where the grain comes from" figureLabel="Fig. 2.4 — Shot noise and read noise">
+  <Figure
+    slot="figure"
+    n="2.4"
+    caption="Deterministic Poisson-Gaussian simulation of a calibration target and its signal-to-noise curve as expected photon count λ and read noise σ_r vary."
+    model="linear Poisson shot noise + additive zero-mean Gaussian read noise"
+  >
+    <SensorNoiseFigure client:visible spread="noise" />
+  </Figure>
+
+  <Step id="noise-shot" state={{ photons: 24, readNoise: 0 }}>
+    Low-light photographs look gritty even on an ideal camera with perfect electronics. Look at the simulated sensor patch at just 24 peak photons and zero electronic noise: the gray step wedge is speckled and rough.
+
+    That grain is <Term>shot noise</Term>, and it belongs to light itself rather than the camera. Photons arrive independently at random, like raindrops on a roof; when you only catch a handful of them during an exposure, random swings in the count are large compared to the average.
+  </Step>
+
+  <Step id="noise-quadruple" state={{ photons: 100, readNoise: 0 }}>
+    Increase the light fourfold to 100 photons (and try dragging **Light level** up to 400 photons). Watch the dot climb the dashed $\sqrt{\lambda}$ curve: the grain softens, yet progress slows down as the curve bends over.
+
+    Because random fluctuations grow as the square root of the photon count, you must collect **four times as much light** just to double the signal-to-noise ratio. No clever sensor circuit can bypass that square-root law — the only physical cures are a wider aperture, a longer exposure, or a brighter scene.
+
+    <Depth level="mechanics">
+      A photosite expecting $\lambda$ photons measures a Poisson count with mean $\lambda$ and variance $\operatorname{Var}(k) = \lambda$, giving standard deviation $\sqrt{\lambda}$ and:
+
+      $$ \text{SNR}_{\text{shot}} = \frac{\lambda}{\sqrt{\lambda}} = \sqrt{\lambda} $$
+
+      At $\lambda = 100$ photons, $\text{SNR} = 10$ ($20.0\text{ dB}$). Quadrupling to $\lambda = 400$ photons doubles $\text{SNR}$ to $20$ ($26.0\text{ dB}$, a $+6.0\text{ dB}$ gain).
+    </Depth>
+  </Step>
+
+  <Step id="noise-read" state={{ photons: 20, readNoise: 10 }}>
+    Real sensors also add <Term>read noise</Term> when they convert each photosite's charge into a digital number. Now look at the patch with $\lambda = 20$ photons and read noise $\sigma_r = 10\text{ e}^-$: the dark steps vanish into electronic static, and the solid curve sags far below the dashed shot-noise limit.
+
+    In bright light, shot noise dominates and read noise barely matters. In deep shadows, read noise sets the floor that decides how much dynamic range a camera can recover.
+
+    <Depth level="mechanics">
+      Combining independent Poisson shot noise and Gaussian read noise of standard deviation $\sigma_r$ gives the Poisson–Gaussian sensor model:
+
+      $$ \operatorname{Var}(I) = \lambda + \sigma_r^2, \qquad \text{SNR} = \frac{\lambda}{\sqrt{\lambda + \sigma_r^2}} $$
+
+      Drag **Read noise** toward $0\text{ e}^-$ to see the solid curve converge onto the dashed $\sqrt{\lambda}$ ceiling.
+    </Depth>
+
+    <Depth level="deep">
+      In linear RAW counts with gain $g$, $I = g\bigl(\operatorname{Poisson}(\lambda) + \mathcal{N}(0,\sigma_r^2)\bigr) + \text{offset}$. Because noise variance depends on signal intensity, classical denoisers first apply a variance-stabilizing map such as the Anscombe transform $2\sqrt{x + 3/8}$ so noise becomes nearly unit-Gaussian, while modern learned denoisers (Foi et al., Brooks et al.) model or synthesize heteroscedastic RAW noise directly.
+    </Depth>
+  </Step>
+</Spread>
+
+<Predict
+  question="A camera captures a dim scene in the shot-noise-limited regime (negligible read noise). You open the aperture by two full f-stops (for example, from f/4 to f/2) while keeping shutter speed fixed. How does the signal-to-noise ratio change?"
+  options={["Stays the same", "×√2 (about 1.4×)", "×2 (doubles)", "×4 (quadruples)"]}
+  answer="×2 (doubles)"
+>
+  Opening by two full f-stops doubles the aperture diameter $D = f/N$, which quadruples the open area ($\times 4$ photons collected: $\lambda \to 4\lambda$). In the shot-noise regime, $\text{SNR} = \sqrt{\lambda}$, so quadrupling $\lambda$ multiplies SNR by $\sqrt{4} = 2$ ($+6\text{ dB}$). Scroll back to Fig. 2.4 with $\sigma_r = 0$ and compare $\lambda = 100$ against $\lambda = 400$ to verify.
+</Predict>
+
+<Remember>
+- **Perspective is division by depth.** A pinhole maps $(X, Y, Z) \to (f X/Z, f Y/Z)$; zooming scales the whole frame uniformly, whereas moving changes foreground-to-background ratios.
+- **Aperture trades light against depth of field.** A wider lens opening admits more light (scaling as $1/N^2$) but widens the ray cone, enlarging the circle of confusion for points off the focus plane.
+- **Single-chip sensors guess two thirds of every color.** An RGGB Bayer mosaic records one channel per photosite, so demosaicing errors appear as color fringes and moiré along sharp high-frequency edges.
+- **Shot noise obeys a square-root law.** Photons arrive as a Poisson process ($\text{SNR} = \sqrt{\lambda}$), so doubling image quality requires four times the light; electronic read noise dominates only in the dark.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Richard Szeliski', title: 'Computer Vision: Algorithms and Applications (2nd ed.)', year: '2022', note: 'Ch. 2, Image formation (projection, thin lens, color sensors)' },
+    { author: 'Eugene Hecht', title: 'Optics (5th ed.)', year: '2017', note: 'Ch. 5, Geometrical optics and the thin-lens equation' },
+    { author: 'Sidney F. Ray', title: 'Applied Photographic Optics (3rd ed.)', year: '2002', note: 'Ch. 22, Depth of field, circle of confusion, and hyperfocal distance' },
+    { author: 'Bryce E. Bayer', title: 'Color imaging array (US Patent 3,971,065)', year: '1976', note: 'RGGB color filter mosaic geometry' },
+    { author: 'Alessandro Foi et al.', title: 'Practical Poissonian-Gaussian noise modeling and fitting for single-image raw-data', year: '2008', note: 'IEEE TIP 17(10)' },
+    { author: 'Tim Brooks et al.', title: 'Unprocessing images for learned raw denoising', year: '2019', note: 'CVPR — RAW pipeline and heteroscedastic noise synthesis' },
+  ]}
+/>
