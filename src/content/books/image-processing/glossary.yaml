@@ -86,3 +86,19 @@
   definition: Estimating values between known samples — the core operation behind image resizing and warping.
 - term: image pyramid
   definition: A stack of progressively blurred and downsampled copies of an image for multi-scale processing.
+- term: point operation
+  definition: A transform applied to each pixel independently — output depends only on that pixel's value, never its neighbors.
+- term: histogram
+  definition: The count of pixels at each intensity level — the image's value distribution with spatial layout discarded.
+- term: cdf
+  definition: Cumulative distribution function — the running total of the histogram giving the fraction of pixels at or below each level.
+- term: equalization
+  definition: Remapping intensities through the image's own CDF so the output histogram is roughly flat and contrast goes where pixels live.
+- term: clahe
+  definition: Contrast-Limited Adaptive Histogram Equalization — equalize per tile with a clipped histogram and blend to boost local contrast without exploding noise.
+- term: tone curve
+  definition: A 1D curve or 256-entry lookup table mapping input intensity to output intensity.
+- term: alpha blending
+  definition: Mixing two images per pixel with weight α: out = α·A + (1−α)·B.
+- term: poisson blending
+  definition: Compositing that pastes a patch's gradients instead of its pixels and solves Δf = Δg so lighting seams vanish.

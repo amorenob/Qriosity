@@ -2,16 +2,117 @@
 title: Point operations & histograms
 part: 1
 order: 4
-summary: >-
-  Per-pixel brightness/contrast/gamma transforms, histograms, histogram equalization and CLAHE, and
-  image blending.
-depths:
-  - intuition
-status: planned
-figures:
-  - HistogramLab
-sources: []
+summary: Per-pixel brightness/contrast/gamma transforms, histograms, histogram equalization and CLAHE, and image blending.
+readingTime: 10 min
+depths: [intuition, mechanics, deep]
+status: published
+figures: [HistogramFigure]
+sources:
+  - "Otsu, A threshold selection method from gray-level histograms (1979)"
+  - "Porter & Duff, Compositing digital images (1984)"
+  - "Zuiderveld, Contrast limited adaptive histogram equalization (1994)"
+  - "Pérez, Gangnet & Blake, Poisson image editing (2003)"
 verified: false
 ---
+import {
+  Opening,
+  Spread,
+  Step,
+  Figure,
+  Depth,
+  Term,
+  Callout,
+  Predict,
+  Remember,
+  Sources,
+} from '@kit/astro';
+import HistogramFigure from '@figures/image-processing/HistogramFigure';
 
-Per-pixel brightness/contrast/gamma transforms, histograms, histogram equalization and CLAHE, and image blending.
+<Opening
+  eyebrow="Part 1 · Ch. 4"
+  title="Point operations & histograms"
+  promise="Use per-pixel tone curves and histogram equalization to rescue contrast hidden inside a flat, foggy image."
+  readingTime="10 min"
+  status="published"
+/>
+
+<Spread id="hist" heading="One pixel at a time" figureLabel="Fig. 4.1 — Tone curves and histogram equalization">
+  <Figure
+    slot="figure"
+    n="4.1"
+    caption="A low-contrast synthetic valley remapped through a 256-entry lookup table or global CDF histogram equalization."
+    model="8-bit per-pixel LUT; 64-bin histogram and cumulative distribution function"
+  >
+    <HistogramFigure client:visible spread="hist" />
+  </Figure>
+
+  <Step id="hist-fingerprint" state={{ brightness: 0, contrast: 1, gamma: 1, equalize: false }}>
+    A <Term>point operation</Term> treats an image like a column of numbers in a spreadsheet: pick a rule — add 30, stretch around the middle, raise to a power — and apply it to every pixel independently, no neighbors consulted. Brightness, contrast, and gamma sliders in every photo app are exactly this.
+
+    To see what such a rule should *do*, forget where pixels live and count how often each value occurs: that is the <Term>histogram</Term>. Look at the misty valley on the right — its gray input histogram huddles in a narrow band of middle grays while deep blacks and bright whites sit empty. The detail is not gone; it is compressed into steps too small to see.
+
+    <Depth level="mechanics">
+      Because output depends only on input value, any 8-bit point operation is a 256-entry <Term term="tone curve">lookup table</Term>: $\text{out}[i] = \text{LUT}[\text{in}[i]]$ in $O(1)$ per pixel. Brightness is $v + b$, contrast is $(v - 128)c + 128$, and gamma is $255 (v / 255)^\gamma$.
+    </Depth>
+  </Step>
+
+  <Step id="hist-stretch" state={{ brightness: 0, contrast: 2.3, gamma: 0.9, equalize: false }}>
+    Boost contrast to ×2.3 and nudge gamma to 0.9. Watch the accent-colored output histogram fan outward across the black-to-white range: the hidden hill ridges and sun glow step out of the fog.
+
+    <Callout kind="note" title="Histograms lie about space">
+      Two images with identical histograms can look completely different — the histogram discards all spatial arrangement. That makes it cheap and global, yet blind to edges versus noise.
+    </Callout>
+  </Step>
+
+  <Step id="hist-equalize" state={{ brightness: 0, contrast: 1, gamma: 1, equalize: true }}>
+    <Term>Equalization</Term> lets the image compute its own stretch: instead of one fixed linear ramp, it gives each intensity level elbow room proportional to how many pixels use it. Crowded grays get pulled far apart; empty shadows get squeezed. Look at the teal <Term>CDF</Term> curve straightening into a diagonal as contrast returns across the valley.
+
+    <Depth level="mechanics">
+      If a fraction $\operatorname{CDF}(v)$ of pixels lie at or below $v$, mapping $v$ to that fraction of the output range flattens the histogram:
+
+      $$ v' = 255 \cdot \operatorname{CDF}(v) $$
+
+      Steep CDF regions (crowded values) stretch; flat regions (unused values) collapse. For binary segmentation, the bluntest LUT is thresholding ($v < t \mathrel{?} 0 : 255$), where Otsu's method picks $t$ minimizing intra-class variance between the histogram's two humps.
+    </Depth>
+
+    <Depth level="deep">
+      Global equalization can over-amplify noise in flat patches. <Term>CLAHE</Term> tiles the image (typically 8×8), clips each tile's histogram at a cap before building its CDF, and bilinearly blends neighboring tiles' LUTs to hide seams.
+    </Depth>
+  </Step>
+
+  <Step id="hist-blending" state={{ brightness: 0, contrast: 1, gamma: 1, equalize: true }}>
+    Point operations extend naturally to *pairs* of images: <Term>alpha blending</Term> mixes them per pixel ($\text{out} = \alpha A + (1 - \alpha) B$) for cross-fades and compositing. Its famous failure is a visible seam when lighting differs between source and target.
+
+    <Depth level="mechanics">
+      Two-image point ops include alpha compositing (Porter &amp; Duff), multiply (shadows), screen (glows), and absolute difference (change detection). Premultiplied alpha prevents background color from bleeding into anti-aliased edges during interpolation.
+    </Depth>
+
+    <Depth level="deep">
+      <Term>Poisson blending</Term> (Pérez et al.) pastes the *gradient field* $\nabla g$ of a source patch rather than its raw pixels, minimizing $\iint |\nabla f - \nabla g|^2$ subject to $f = \text{background}$ on the boundary ($\Delta f = \Delta g$). Texture survives while boundary colors diffuse smoothly across the seam.
+    </Depth>
+  </Step>
+</Spread>
+
+<Predict
+  question="After global histogram equalization on an 8-bit image, what shape does the output cumulative distribution function (CDF) approach?"
+  options={["A flat horizontal line", "A sharp spike in the middle", "A straight diagonal line from (0, 0) to (255, 1)", "A U-shaped parabola"]}
+  answer="A straight diagonal line from (0, 0) to (255, 1)"
+>
+  Flattening the histogram means roughly equal numbers of pixels occupy every intensity bin, so the running total (the CDF) grows at a constant slope — a straight diagonal line, visible in teal in Fig. 4.1 when **Equalize** is enabled.
+</Predict>
+
+<Remember>
+- **Point operations consult zero neighbors.** Any 8-bit brightness, contrast, gamma, or threshold transform is a 256-entry lookup table.
+- **A histogram is a spatial-free fingerprint.** Low-contrast images huddle inside a narrow mid-gray band.
+- **Equalization maps intensities through their own CDF.** Crowded levels expand; empty levels collapse; CLAHE limits local noise amplification.
+- **Blending operates per pixel unless lighting mismatches.** Seamless cloning switches from raw pixels to gradients (Poisson blending).
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Nobuyuki Otsu', title: 'A threshold selection method from gray-level histograms', year: '1979', note: 'IEEE Trans. SMC' },
+    { author: 'Thomas Porter & Tom Duff', title: 'Compositing digital images', year: '1984', note: 'SIGGRAPH' },
+    { author: 'Karel Zuiderveld', title: 'Contrast limited adaptive histogram equalization', year: '1994', note: 'Graphics Gems IV' },
+    { author: 'Patrick Pérez, Michel Gangnet & Andrew Blake', title: 'Poisson image editing', year: '2003', note: 'SIGGRAPH' },
+  ]}
+/>
