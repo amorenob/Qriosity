@@ -145,3 +145,20 @@
   definition: The shift of each sinusoid. Phase encodes where structure sits — swap two images' phases and the content follows the phase.
 - term: dc
   definition: The zero-frequency coefficient: the average brightness of the whole image.
+
+- term: edge
+  definition: A place where image intensity changes rapidly — usually the projection of an object boundary, crease, or shadow.
+- term: gradient
+  definition: The vector (∂I/∂x, ∂I/∂y): the direction of steepest brightening, with magnitude = how fast.
+- term: non-maximum suppression
+  definition: Keep a pixel only if it beats its neighbors along the gradient direction — thins thick edge responses to 1-pixel curves.
+- term: hysteresis
+  definition: Double thresholding with memory: weak edge pixels survive only if connected to a strong one.
+- term: hough transform
+  definition: A voting scheme: every edge pixel votes for all lines that could pass through it; real lines collect many votes.
+- term: structure tensor
+  definition: The 2×2 matrix of summed gradient outer products in a window — its eigenvalues say flat / edge / corner.
+- term: corner
+  definition: A point where intensity changes in two independent directions — localizable in both axes, unlike an edge.
+- term: aperture problem
+  definition: Seen through a small window, motion along an edge is invisible — only corners pin down position (and motion) fully.

@@ -3,15 +3,162 @@ title: Edges, lines & corners
 part: 3
 order: 8
 summary: >-
-  Image gradients, Canny edge detection (smooth, NMS, hysteresis), Hough line voting, and Harris
-  corners.
+  Most pixels in an image are redundant. Find where intensity changes (edges), organize the changes
+  into geometry (lines), and mark the spots you could find again (corners).
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - CannyPipeline
-sources: []
-verified: false
+  - CannyFigure
+sources:
+  - author: Canny
+    title: A computational approach to edge detection
+    year: 1986
+  - author: Duda & Hart
+    title: Use of the Hough transformation to detect lines and curves in pictures
+    year: 1972
+  - author: Harris & Stephens
+    title: A combined corner and edge detector
+    year: 1988
+  - author: Shi & Tomasi
+    title: Good features to track
+    year: 1994
+  - author: Rosten & Drummond
+    title: Machine learning for high-speed corner detection (FAST)
+    year: 2006
+verified: true
+updated: "2026-06-11"
+readingMinutes: 12
 ---
 
-Image gradients, Canny edge detection (smooth, NMS, hysteresis), Hough line voting, and Harris corners.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import CannyFigure from '../../../../figures/image-processing/CannyFigure';
+
+<Opening
+  chapter="Chapter 8"
+  title="Edges, lines & corners"
+  dek='Most pixels in an image are redundant — a sketch artist needs only the contours. This chapter is classical vision&apos;s answer to "which pixels matter": find where intensity changes (edges), organize the changes into geometry (lines), and mark the spots you could find again (corners).'
+  readingMinutes={12}
+/>
+
+<Spread id="canny" label="The Canny edge pipeline">
+  <Step state={{ stage: 0, tLow: 0.08, tHigh: 0.22 }}>
+    ## Where the information lives
+
+    A line drawing of a face is a few hundred strokes, yet you recognize the person instantly. Almost everything vision needs survives in the <Term term="edge">edges</Term> — the places where brightness changes abruptly, because that's where one surface ends and another begins. The catch: noise *also* changes brightness abruptly, everywhere, all the time. Edge detection is the art of telling the two apart.
+
+    <Depth level="deep">
+      ### Canny's optimality
+
+      Canny (1986) didn't propose a heuristic — he *derived* the detector. Formalizing good detection (SNR), good localization, and a single response per edge as a variational problem, he showed the optimal 1D step-edge operator is closely approximated by the derivative of a Gaussian — which legitimizes the smooth-then-differentiate pipeline and exposes $\sigma$ as a true scale parameter: each $\sigma$ detects edges of a characteristic blur, foreshadowing scale-space theory.
+    </Depth>
+  </Step>
+
+  <Step state={{ stage: 1, tLow: 0.08, tHigh: 0.22 }}>
+    ## A pipeline of fixes
+
+    The classic solution, Canny's detector, is best understood as four moves, each repairing the damage of the one before: first, blur away the noise with a Gaussian kernel so random speckle cannot masquerade as structure.
+  </Step>
+
+  <Step state={{ stage: 2, tLow: 0.08, tHigh: 0.22 }}>
+    ### Measure the change
+
+    Next, measure the remaining change across the smoothed image. Notice how edges light up brightly — but as thick ribbons, several pixels wide.
+
+    <Depth level="mechanics">
+      ### Gradients & Sobel
+
+      Everything starts from the <Term>gradient</Term> $\nabla I = (\partial I/\partial x,\; \partial I/\partial y)$, estimated by small derivative kernels. Sobel's 3×3 pair is a derivative in one axis times a smoothing in the other — differentiation amplifies noise, so every practical derivative filter smooths sideways while it differentiates. Magnitude $\|\nabla I\|$ says how edgy; angle $\operatorname{atan2}(I_y, I_x)$ says which way.
+    </Depth>
+  </Step>
+
+  <Step state={{ stage: 3, tLow: 0.08, tHigh: 0.22 }}>
+    ### Thin to crisp curves
+
+    Third, thin the smeared responses down to crisp, single-pixel curves.
+
+    <Depth level="mechanics">
+      ### NMS & hysteresis
+
+      Thresholding $\|\nabla I\|$ alone gives thick ribbons — a smooth edge has large gradient for several pixels on each side. <Term>Non-maximum suppression</Term> keeps a pixel only if it beats its two neighbors *along the gradient direction* (quantized to 45°), collapsing ribbons to single-pixel ridges.
+    </Depth>
+  </Step>
+
+  <Step state={{ stage: 4, tLow: 0.08, tHigh: 0.22 }}>
+    ### Link with memory
+
+    Finally, keep faint segments *only* when they're attached to confident ones — so a contour that fades in the shadows still comes out whole.
+
+    <Predict prompt="What happens if you drop the low threshold while holding the high threshold steady — does noise flood back in?">
+      No: faint edge pixels connected to strong ridges get rescued and heal broken contours, while isolated weak speckles remain rejected (dim orange) unless you also lower the high threshold.
+    </Predict>
+
+    <Depth level="mechanics">
+      A single threshold faces an impossible trade-off — miss faint edges or admit noise — which Canny broke with two: strong pixels ($\ge t_{\text{high}}$) seed the result, weak ones ($\ge t_{\text{low}}$) join only if 8-connected to a kept pixel. Watch the "weak, rescued by linking" counter in the figure as you drag `t_low`.
+    </Depth>
+
+    <Callout kind="live" title="Try it yourself">
+      Click through the stages in the figure, then play with the two thresholds. Notice how the <Term>hysteresis</Term> stage rescues the mountain's faint ridge line while still rejecting the noise speckle.
+    </Callout>
+  </Step>
+
+  <Figure slot="figure" caption="Real 120×120 Canny pipeline: Gaussian smooth → Sobel gradient → non-maximum suppression → double-threshold hysteresis.">
+    <CannyFigure client:visible />
+  </Figure>
+</Spread>
+
+## From edges to lines
+
+An edge map is still just pixels. To get *geometry* — "there is a wall edge here, a horizon there" — the <Term>Hough transform</Term> holds an election: every edge pixel votes for every line that could pass through it, and real lines win because all their pixels agree. It's wonderfully stubborn: even with half the edge missing, the votes still pile up. The same trick finds circles, and it's why document scanners can un-rotate your crooked photo of a receipt.
+
+<Depth level="mechanics">
+  ### Hough voting
+
+  Parameterize a line as $\rho = x\cos\theta + y\sin\theta$ (the $(\rho,\theta)$ form avoids infinite slopes). Each edge pixel $(x, y)$ traces a sinusoid through $(\rho,\theta)$ space — the set of all lines through it — and increments an accumulator along that curve. Lines present in the image appear as bright peaks where many sinusoids intersect; extract maxima, and you have geometry from pixels. Circles vote in $(c_x, c_y, r)$ space; gradient direction can prune the votes to keep it tractable.
+</Depth>
+
+<Depth level="deep">
+  ### Hough generalizations
+
+  The accumulator idea extends past analytic shapes: the Generalized Hough Transform (Ballard) stores, for each gradient orientation, the offsets to a reference point of an arbitrary template — detection becomes voting for the template's centroid. Decades later the same mechanism reappears as implicit shape models and even in "voting" heads of modern detectors. Randomized and probabilistic variants subsample edge pixels to tame the accumulator's memory; line-segment detectors like LSD trade global voting for region-growing with false-positive control.
+</Depth>
+
+## Why corners matter more
+
+Here's a puzzle: stare at a long straight edge through a keyhole, and you can't tell *where along the edge* you're looking — every spot looks identical. That's the <Term>aperture problem</Term>, and it makes edges bad landmarks. A <Term>corner</Term> — where brightness changes in two directions at once — looks like itself and nothing else, so you can find it again from another photo, another frame, another viewpoint. That's why corners, not edges, became the anchors of tracking, stitching and 3D reconstruction — and the bridge to the next chapter.
+
+<Depth level="mechanics">
+  ### The structure tensor
+
+  Harris asked: how does the patch around a pixel change if we shift the window? The answer is governed by the <Term>structure tensor</Term> $M = \sum w \begin{bmatrix} I_x^2 & I_x I_y \\ I_x I_y & I_y^2 \end{bmatrix}$, whose eigenvalues $\lambda_1, \lambda_2$ measure intensity variation along its two principal directions: both small → flat; one large → edge; both large → corner. Harris scores this without eigendecomposition:
+
+  $$R = \lambda_1 \lambda_2 - k(\lambda_1 + \lambda_2)^2$$
+
+  using $\det M = \lambda_1 \lambda_2$ and $\operatorname{trace} M = \lambda_1 + \lambda_2$ ($k \approx 0.04\text{--}0.06$). Shi–Tomasi simply uses $\min(\lambda_1, \lambda_2)$ — "good features to track". Non-max suppression over $R$ gives the corner list.
+
+  <Callout kind="note" title="One matrix, many chapters">
+    The structure tensor returns throughout vision: it's the normal matrix of Lucas–Kanade optical flow, and the aperture problem is literally $M$ being rank-deficient along an edge. Learn it once here, reuse it everywhere.
+  </Callout>
+</Depth>
+
+<Depth level="deep">
+  ### From Harris to learned detectors
+
+  Harris corners are rotation-invariant but not scale-invariant: zoom in and a corner becomes an edge. Mikolajczyk & Schmid's Harris–Laplace picks each corner's characteristic scale by maximizing the Laplacian over a pyramid — the conceptual handshake with SIFT (next chapter). FAST made corner detection a decision tree over a 16-pixel ring (fast enough for real-time SLAM); learned detectors (SuperPoint) now train the whole detect-and-describe pipeline with self-supervision, but are still evaluated on Harris's criterion: repeatability under viewpoint change.
+</Depth>
+
+<Remember>
+  Canny turns noisy pixels into crisp contours by smoothing, taking gradients, thinning ridges with non-maximum suppression, and linking weak segments by hysteresis. Hough voting lifts edges into lines, and the structure tensor finds corners — the only landmarks immune to the aperture problem.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Canny', title: 'A computational approach to edge detection', year: 1986 },
+    { author: 'Duda & Hart', title: 'Use of the Hough transformation to detect lines and curves in pictures', year: 1972 },
+    { author: 'Harris & Stephens', title: 'A combined corner and edge detector', year: 1988 },
+    { author: 'Shi & Tomasi', title: 'Good features to track', year: 1994 },
+    { author: 'Rosten & Drummond', title: 'Machine learning for high-speed corner detection (FAST)', year: 2006 },
+  ]}
+/>
