@@ -95,3 +95,22 @@
   definition: "Computing in fp16/bf16 with fp32 master weights — ~2× memory/speed, with loss scaling to protect tiny gradients."
 - term: gradient accumulation
   definition: "Summing gradients over several small batches before stepping — simulating a large batch in limited memory."
+
+- term: loss
+  definition: "The single number training minimizes — the entire task specification, as far as gradient descent is concerned."
+- term: cross-entropy
+  definition: "−log of the probability assigned to the true class; the maximum-likelihood loss for classification."
+- term: label smoothing
+  definition: "Train against 0.9/0.033… instead of 1/0 targets — keeps logits from growing unboundedly and improves calibration."
+- term: focal loss
+  definition: "Cross-entropy times (1−p)^γ: down-weights already-easy examples so rare hard ones dominate the gradient."
+- term: huber
+  definition: "Quadratic for small errors, linear for large ones — L2's smoothness with L1's outlier resistance."
+- term: iou
+  definition: "Intersection over Union: overlap area divided by combined area of two boxes or masks."
+- term: dice
+  definition: "Soft set-overlap loss for segmentation, 2|A∩B|/(|A|+|B|) — robust to class imbalance, unlike per-pixel CE."
+- term: triplet loss
+  definition: "Pull an anchor toward a positive and push it from a negative until a margin separates them — geometry as supervision."
+- term: infonce
+  definition: "Contrastive softmax over one positive and many negatives; the engine of CLIP and SimCLR."

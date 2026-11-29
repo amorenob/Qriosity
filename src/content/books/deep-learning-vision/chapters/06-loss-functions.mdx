@@ -3,17 +3,171 @@ title: Loss functions
 part: 1
 order: 6
 summary: >-
-  Cross-entropy and focal loss for classification, L1/L2/Huber for regression, and IoU/GIoU/DIoU for
-  boxes.
+  Cross-entropy, label smoothing, focal loss, L1/L2/Huber regression, IoU/GIoU/DIoU box losses,
+  Dice segmentation loss, and contrastive InfoNCE.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - FocalVsCE
-  - RegressionLoss
-  - IoULossExplorer
-sources: []
-verified: false
+  - FocalFigure
+  - RegressionLossFigure
+  - IoULossFigure
+sources:
+  - "Girshick, Fast R-CNN (smooth-L1 for boxes) (2015)"
+  - "Lin et al., Focal loss for dense object detection (RetinaNet) (2017)"
+  - "Kendall & Gal, What uncertainties do we need in Bayesian deep learning? (2017)"
+  - "Rezatofighi et al., Generalized intersection over union (GIoU) (2019)"
+  - "Zheng et al., Distance-IoU loss (DIoU/CIoU) (2020)"
+  - "Carion et al., End-to-end object detection with transformers (DETR) (2020)"
+verified: true
+readingTime: "12 min"
 ---
 
-Cross-entropy and focal loss for classification, L1/L2/Huber for regression, and IoU/GIoU/DIoU for boxes.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import FocalFigure from '@figures/deep-learning-vision/FocalFigure';
+import RegressionLossFigure from '@figures/deep-learning-vision/RegressionLossFigure';
+import IoULossFigure from '@figures/deep-learning-vision/IoULossFigure';
+
+<Opening
+  eyebrow="Part 1 · Ch. 6"
+  title="Loss functions"
+  promise='Gradient descent never sees your task — only a single number to shrink. The loss is where "detect pedestrians" or "segment tumors" gets translated into that number, and every translation choice quietly decides what the model will care about.'
+  readingTime="12 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="focal">
+  <Step state={{ gamma: 0 }}>
+    ## The task is the loss
+
+    A network learns whatever its <Term>loss</Term> pays it to learn — nothing more. Most "model problems" are really loss problems: pay equally for every pixel and the model ignores the tiny tumor; pay for squared errors and one mislabeled point drags the whole fit; pay zero whenever boxes don't touch and the detector never learns to reach toward a missed object.
+
+    ### Paying for confidence
+
+    Classification's bill is <Term>cross-entropy</Term>: the network pays $-\log$ of whatever probability it gave the right answer. Confidently wrong costs a fortune; confidently right is nearly free.
+
+    <Depth level="mechanics">
+      ### Cross-entropy & friends
+
+      Classification: softmax the logits, then bill
+
+      $$L = -\log p_{\text{true class}}$$
+
+      Paired with softmax, the gradient at the logits is simply $p - y$ — linear, bounded, no saturation (the pairing from chapter 2). <Term>Label smoothing</Term> replaces the hard 1/0 target with $1 - \varepsilon$ and $\varepsilon / (K - 1)$: logits stop growing without bound, calibration improves, ~+0.5 ImageNet points for free.
+    </Depth>
+  </Step>
+
+  <Step state={{ gamma: 2 }}>
+    ### Down-weighting easy examples
+
+    *Nearly* free is still a real problem when easy examples outnumber hard ones a thousand to one, as background does in detection. The <Term>focal loss</Term> fixes the imbalance with an easiness discount: at $\gamma = 2$, an easy $p = 0.9$ example pays just 1% of its cross-entropy bill, letting rare hard objects dominate the gradient.
+
+    <Depth level="mechanics">
+      <Term term="focal loss">Focal loss</Term> multiplies CE by $(1 - p)^\gamma$ ($\gamma \approx 2$) so the millions of easy negatives in dense detection stop drowning the rare positives — the RetinaNet result, live in the figure.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Cross-entropy vs focal loss FL = −(1−p)^γ log(p); hover to probe the easiness discount at any probability p.">
+    <FocalFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="reg-loss">
+  <Step state={{ ox: 1.5, oy: -1.8 }}>
+    ## Outliers and stubbornness
+
+    For regression, the choice is how harshly to bill large errors. Squared error (L2) bills quadratically — so a single far-off point can outvote a dozen well-behaved ones. Absolute error (L1) bills everyone the same per unit of distance, and <Term term="huber">Huber</Term> splits the difference. Drag the outlier in the figure and watch three philosophies of fairness disagree.
+
+    <Depth level="mechanics">
+      ### Regression losses
+
+      L2's gradient $2r$ grows with the residual (outliers dominate); L1's $\operatorname{sign}(r)$ is bounded but kinked at zero (jittery convergence near the optimum); <Term term="huber">Huber/smooth-L1</Term> stitches them at $\delta$: quadratic inside, linear outside. The figure's three fits are real gradient descent on exactly these gradients — drag and re-fit.
+    </Depth>
+
+    <Depth level="deep">
+      ### Losses as likelihoods
+
+      Cross-entropy is the NLL of a categorical distribution; L2 of a Gaussian; L1 of a Laplacian — choosing a loss *is* choosing a noise model. The view pays off practically: heteroscedastic regression learns a per-pixel variance $\sigma(x)$ and bills $r^2 / (2\sigma^2) + \log \sigma$, letting the model say "I'm unsure here" instead of being wrong confidently; Kendall & Gal built per-task uncertainty weighting for multi-task vision on exactly this, replacing hand-tuned $\lambda$s with learned ones.
+    </Depth>
+  </Step>
+
+  <Step state={{ ox: 1.5, oy: 1.0 }}>
+    ### When the outlier disappears
+
+    Move the point back onto the line and all three fits snap into agreement — L2, L1, and Huber differ almost solely in how they react to bad data.
+  </Step>
+
+  <Figure slot="figure" caption="Three real gradient-descent linear fits (L2, L1, Huber) refit live as you drag the outlier point.">
+    <RegressionLossFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="iou-loss">
+  <Step state={{ px: 340, py: 155 }}>
+    ## Boxes need their own ruler
+
+    Detection is judged by overlap (<Term term="iou">IoU</Term>), so why not train on it directly? Because plain IoU has a dead zone: when the predicted box misses entirely, every miss scores the same zero, and the gradient — the "which way to move" signal — vanishes. GIoU and DIoU are patched rulers that keep measuring even in the miss zone.
+
+    <Predict
+      question="With the predicted box completely disjoint from ground truth, if you nudge it 40 pixels further away, which metrics change?"
+      options={["GIoU and DIoU both drop, while plain IoU stays flat at 0", "All three drop equally", "None of them change until the boxes touch"]}
+      answer="GIoU and DIoU both drop, while plain IoU stays flat at 0"
+    >
+      Plain IoU has zero gradient whenever boxes do not intersect; GIoU penalizes the growing enclosing box and DIoU penalizes center distance directly, giving a smooth pull back toward the target.
+    </Predict>
+  </Step>
+
+  <Step state={{ px: 175, py: 102 }}>
+    ### Overlapping boxes
+
+    Drag the prediction back over the ground truth and all three overlap metrics rise smoothly toward 1.
+
+    <Depth level="mechanics">
+      ### IoU-family losses
+
+      Training on coordinates (L1 on $x, y, w, h$) mis-prices errors: a 5-px miss matters enormously for a small box, not at all for a huge one. IoU is scale-invariant — but zero-gradient when disjoint. GIoU subtracts the enclosing-box waste $(|C| - |A \cup B|) / |C|$; DIoU penalizes normalized center distance (steeper, more direct); CIoU adds an aspect-ratio term. YOLO lineages default to CIoU/DIoU.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Drag the prediction box into and out of overlap with ground truth to compare IoU, GIoU, and DIoU.">
+    <IoULossFigure client:visible />
+  </Figure>
+</Spread>
+
+<Depth level="mechanics">
+  ## Dice & segmentation
+
+  Per-pixel CE on a 1%-foreground mask lets the model score 99% by predicting "background" everywhere. <Term term="dice">Dice loss</Term> $1 - 2|A \cap B| / (|A| + |B|)$ measures overlap of the foreground *sets*, so absent foreground is maximally wrong regardless of its area; Tversky reweights its FP/FN terms to trade precision against recall. Standard practice: CE + Dice, summed.
+
+  ## Metric losses
+
+  When the output is an embedding space rather than a label, <Term>triplet loss</Term> $\max(0,\; d(a,p) - d(a,n) + m)$ sculpts geometry directly (FaceNet), and <Term term="infonce">InfoNCE</Term> generalizes it to a softmax over one positive vs many negatives — the loss behind SimCLR and CLIP, where the "classes" are pairings, not categories. Hard-negative mining decides everything: random negatives are too easy to teach anything.
+
+  <Callout kind="note" title="Composite bills">
+    Real systems sum task-specific terms — a detector might pay focal (classification) + CIoU (boxes) + BCE (objectness), each with a weight $\lambda$. Those $\lambda$s are genuine hyperparameters: they set the exchange rate between kinds of mistakes.
+  </Callout>
+</Depth>
+
+<Depth level="deep">
+  ## Surrogates & the metric gap
+
+  The metrics we report — accuracy, mAP, panoptic quality — are step-functions with zero gradient almost everywhere, so we descend on smooth surrogates and hope the optimum transfers. It often doesn't, quite: CE optimizes likelihood, not accuracy (hence calibration drift); per-pixel losses ignore structure (hence Dice, boundary losses); box-coordinate L1 ignores overlap (hence the IoU family). The frontier keeps moving: DETR replaced heuristic anchor matching with a Hungarian-matched set loss, making "which prediction owns which object" itself part of the loss; and RLHF-style reward optimization in generative vision is the same surrogate problem at the next level of abstraction.
+</Depth>
+
+<Remember>
+  Every loss encodes what mistakes matter: focal loss discounts easy background in classification, Huber/L1 resist regression outliers, GIoU/DIoU patch IoU's disjoint dead zone for boxes, and Dice + InfoNCE align segmentation and embeddings directly with set overlap and similarity.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Girshick', title: 'Fast R-CNN (smooth-L1 for boxes)', year: '2015' },
+    { author: 'Lin et al.', title: 'Focal loss for dense object detection (RetinaNet)', year: '2017' },
+    { author: 'Kendall & Gal', title: 'What uncertainties do we need in Bayesian deep learning?', year: '2017' },
+    { author: 'Rezatofighi et al.', title: 'Generalized intersection over union (GIoU)', year: '2019' },
+    { author: 'Zheng et al.', title: 'Distance-IoU loss (DIoU/CIoU)', year: '2020' },
+    { author: 'Carion et al.', title: 'End-to-end object detection with transformers (DETR)', year: '2020' },
+  ]}
+/>
