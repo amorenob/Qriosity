@@ -1,0 +1,14 @@
+---
+/* The VisionLab "aperture" mark — a framed lens. Ported from app.jsx Mark(). */
+interface Props {
+  size?: number;
+}
+const { size = 22 } = Astro.props;
+---
+<span style="color: var(--accent); display: flex;" aria-hidden="true">
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none">
+    <rect x="1.5" y="1.5" width="21" height="21" rx="5" stroke="currentColor" stroke-width="1.6" />
+    <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.6" />
+    <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+  </svg>
+</span>

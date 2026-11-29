@@ -1,0 +1,12 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../components/layout/BaseLayout.astro';
+import PillarLanding from '../../components/layout/PillarLanding.astro';
+
+const entries = (await getCollection('deep-learning')).map((e) => ({
+  id: e.id, title: e.data.title, summary: e.data.summary, draft: e.data.draft, order: e.data.order,
+}));
+---
+<BaseLayout title="Deep Learning for Vision — VisionLab">
+  <PillarLanding pillarId="deep-learning" entries={entries} />
+</BaseLayout>

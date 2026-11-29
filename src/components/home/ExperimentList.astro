@@ -1,0 +1,33 @@
+---
+/* Experiment log table. Ported from home.jsx Experiments section + ExperimentRow. */
+import { EXPERIMENTS } from '../../data/experiments';
+---
+<div style="border: 1px solid var(--line); border-radius: var(--rad-lg); overflow: hidden; background: var(--card);">
+  <div class="sans" style="display: grid; grid-template-columns: 110px 1fr 130px 110px 110px; gap: 16px; padding: 11px 18px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); border-bottom: 1px solid var(--line); background: var(--paper);">
+    <span>Date</span><span>Experiment</span><span>Task</span><span>Hardware</span><span style="text-align: right;">Result</span>
+  </div>
+  {EXPERIMENTS.map((e) => (
+    <a
+      href="/experiments"
+      class="vl-exprow"
+      style="display: grid; grid-template-columns: 110px 1fr 130px 110px 110px; gap: 16px; padding: 14px 18px; align-items: center; border-bottom: 1px solid var(--line-soft); cursor: pointer; transition: background .12s;"
+    >
+      <span class="mono" style="font-size: 12px; color: var(--ink-faint);">{e.date}</span>
+      <span style="font-family: var(--serif); font-size: 16px; font-weight: 500; color: var(--ink);">{e.title}</span>
+      <span class="sans" style="font-size: 12.5px; color: var(--ink-soft);">{e.task}</span>
+      <span class="mono" style="font-size: 12px; color: var(--ink-soft);">{e.hw}</span>
+      <span
+        class="mono"
+        style={`font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 99px; text-align: center; justify-self: end; ${
+          e.up
+            ? 'color: var(--live); background: var(--live-wash);'
+            : 'color: var(--ink-faint); background: var(--paper-2);'
+        }`}
+      >{e.up ? '↑' : '↓'} {e.delta}</span>
+    </a>
+  ))}
+</div>
+
+<style>
+  .vl-exprow:hover { background: var(--paper-2); }
+</style>

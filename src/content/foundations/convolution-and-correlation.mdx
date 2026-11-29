@@ -1,0 +1,47 @@
+---
+title: Convolution & correlation
+pillar: foundations
+summary: The single operation that turns a stack of pixels into features — slide a small window of weights across an image and you get edges, textures, and everything a vision model knows.
+updated: Feb 12, 2026
+readingTime: 14 min read
+verified: true
+depths: [intuition, mechanics, deep]
+interactive: true
+order: 5
+---
+
+import ConvDemo from '../../components/interactive/ConvDemo.tsx';
+
+> **Note:** this MDX file is the authoring scaffold for the convolution article.
+> The live page at `/foundations/convolution-and-correlation` currently renders the
+> fully interactive React island (`ArticleConvolution.tsx`) to preserve the prototype's
+> depth-toggle behavior 1:1. This file demonstrates the MDX + island pipeline future
+> articles will use.
+
+## Sliding & summing (intuition)
+
+Imagine a tiny **kernel** — a 3×3 stencil — laid on the top-left corner of an image.
+You multiply each weight by the pixel under it, add up the nine results, and write that
+single number into a new image. Then you slide the stencil one step to the right and
+repeat. That sliding-and-summing is all a convolution is.
+
+The new image it produces is a **feature map**. Different stencils reveal different
+things: one finds vertical edges, another blurs, another sharpens. The magic of deep
+learning is that the network _learns_ what the stencils should be, instead of us picking
+them by hand.
+
+## Three dials that change the result
+
+**Stride** is how big a step the stencil takes. **Padding** adds a border so the stencil
+can reach edge pixels. **Dilation** spreads the taps apart to see a wider area without
+getting bigger.
+
+<ConvDemo client:visible />
+
+## Output shape (mechanics)
+
+For stride `s`, padding `p` and dilation `d`, a `k×k` kernel on an `n×n` input gives:
+
+```
+n_out = floor((n + 2p − d(k−1) − 1) / s) + 1
+```

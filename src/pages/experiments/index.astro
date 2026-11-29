@@ -1,0 +1,26 @@
+---
+/* Experiments feed — the "heartbeat" of the site (design doc §6). */
+import BaseLayout from '../../components/layout/BaseLayout.astro';
+import SectionHead from '../../components/home/SectionHead.astro';
+import ExperimentList from '../../components/home/ExperimentList.astro';
+---
+<BaseLayout title="Experiments — VisionLab">
+  <div class="rise" style="max-width: var(--maxw); margin: 0 auto; padding: 40px 32px 100px;">
+    <nav class="sans" style="display: flex; align-items: center; gap: 9px; font-size: 13px; margin-bottom: 26px;">
+      <a style="color: var(--ink-faint); font-weight: 500;" href="/">Home</a>
+      <span style="color: #cfccc2;">/</span>
+      <span style="color: var(--ink); font-weight: 600;">Experiments</span>
+    </nav>
+
+    <header style="padding-bottom: 30px; border-bottom: 1px solid var(--line); margin-bottom: 36px;">
+      <div class="eyebrow" style="color: var(--live);">The heartbeat</div>
+      <h1 style="font-family: var(--serif); font-weight: 500; font-size: 46px; line-height: 1.04; letter-spacing: -.03em; margin: 6px 0 0;">Experiment log</h1>
+      <p style="font-family: var(--serif); font-size: 19px; line-height: 1.5; color: var(--ink-soft); margin: 14px 0 0; max-width: 640px; text-wrap: pretty;">
+        Every benchmark is a reproducible recipe — hardware, dataset, version and date — not a screenshot. A steady stream of small, self-contained entries keeps the numbers honest.
+      </p>
+    </header>
+
+    <SectionHead kicker="Recently run" title="Latest experiments" />
+    <ExperimentList />
+  </div>
+</BaseLayout>

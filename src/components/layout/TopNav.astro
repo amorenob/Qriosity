@@ -1,0 +1,52 @@
+---
+/* Sticky top navigation. Ported from app.jsx TopNav(). */
+import Mark from './Mark.astro';
+
+const links = [
+  { label: 'Foundations', href: '/foundations' },
+  { label: 'Architectures', href: '/architectures' },
+  { label: 'Tasks', href: '/tasks' },
+  { label: 'Hardware', href: '/hardware' },
+  { label: 'Experiments', href: '/experiments' },
+];
+
+const path = Astro.url.pathname;
+const isActive = (href: string) => path === href || path.startsWith(href + '/');
+---
+<header
+  class="sans"
+  style="position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); border-bottom: 1px solid var(--line);"
+>
+  <div style="max-width: var(--maxw); margin: 0 auto; padding: 0 32px; height: 62px; display: flex; align-items: center; gap: 28px;">
+    <a href="/" style="display: flex; align-items: center; gap: 11px; cursor: pointer;">
+      <Mark />
+      <span style="font-family: var(--serif); font-size: 21px; font-weight: 600; letter-spacing: -.02em;">VisionLab</span>
+      <span style="font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); background: var(--accent-wash); padding: 2px 6px; border-radius: 5px; align-self: flex-start; margin-top: 8px;">beta</span>
+    </a>
+    <nav style="display: flex; gap: 6px; margin-left: 6px;">
+      {links.map((l) => (
+        <a
+          href={l.href}
+          class="vl-navlink"
+          style={`font-size: 14px; font-weight: 500; padding: 7px 12px; border-radius: 7px; cursor: pointer; transition: background .12s, color .12s; ${
+            isActive(l.href)
+              ? 'color: var(--ink); background: var(--paper-2);'
+              : 'color: var(--ink-soft);'
+          }`}
+        >{l.label}</a>
+      ))}
+    </nav>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 12px;">
+      <button style="display: flex; align-items: center; gap: 8px; font-family: var(--sans); font-size: 13px; color: var(--ink-faint); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; cursor: pointer; min-width: 180px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3" stroke-linecap="round"></path></svg>
+        <span>Search</span>
+        <kbd style="margin-left: auto; font-family: var(--mono); font-size: 10.5px; background: var(--paper-2); border-radius: 4px; padding: 2px 5px; color: var(--ink-faint);">⌘K</kbd>
+      </button>
+      <button style="font-family: var(--sans); font-size: 13.5px; font-weight: 600; color: #fff; background: var(--ink); border: none; border-radius: 8px; padding: 8px 15px; cursor: pointer;">Contribute</button>
+    </div>
+  </div>
+</header>
+
+<style>
+  .vl-navlink:hover { background: var(--paper-2); color: var(--ink); }
+</style>

@@ -1,0 +1,123 @@
+---
+/* ============================================================
+   Home — 3 switchable layouts (editorial | index | showcase).
+   Ported from the design prototype (cvexps/project/home.jsx).
+   Editorial is the product default; the other two are kept as
+   reference routes (the dev tweak-panel was dropped per scope).
+   ============================================================ */
+import { PILLARS } from '../../data/pillars';
+import SectionHead from './SectionHead.astro';
+import PillarCard from './PillarCard.astro';
+import ExperimentList from './ExperimentList.astro';
+import ChartCard from './ChartCard.astro';
+import ParetoMini from '../interactive/ParetoMini.tsx';
+import ConvDemo from '../interactive/ConvDemo.tsx';
+
+interface Props {
+  variant?: 'editorial' | 'index' | 'showcase';
+}
+const { variant = 'editorial' } = Astro.props;
+
+const ARTICLE = '/foundations/convolution-and-correlation';
+const stats: [string, string][] = [['132', 'articles'], ['41', 'live demos'], ['380+', 'benchmark rows']];
+const startHere = ['What is a digital image', 'Convolution & correlation', 'The neuron → MLP → CNN', 'Your first detector'];
+
+const btnPrimary = 'font-family: var(--sans); font-size: 14.5px; font-weight: 600; padding: 12px 22px; border-radius: 99px; border: none; background: var(--accent); color: #fff; cursor: pointer; box-shadow: var(--shadow-sm); transition: transform .12s; text-decoration: none; display: inline-block;';
+const btnGhost = 'font-family: var(--sans); font-size: 14.5px; font-weight: 600; padding: 12px 22px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block;';
+---
+<div class="rise" style="max-width: var(--maxw); margin: 0 auto; padding: 40px 32px 100px;">
+  {variant === 'editorial' && (
+    <section style="display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; padding: 20px 0 12px;">
+      <div>
+        <div class="eyebrow" style="color: var(--accent);">Computer vision · pixels → deployment</div>
+        <h1 style="font-family: var(--serif); font-weight: 500; font-size: 56px; line-height: 1.08; letter-spacing: -.03em; margin: 14px 0 0;">Learn computer vision by <em style="font-style: italic; color: var(--accent); font-weight: 500;">running the experiment.</em></h1>
+        <p style="font-family: var(--serif); font-size: 19px; line-height: 1.55; color: var(--ink-soft); max-width: 500px; margin: 30px 0 0; text-wrap: pretty;">
+          An interactive-by-default knowledge base. Concepts are explorable widgets, every
+          benchmark is backed by a reproducible recipe, and the whole stack — theory to edge
+          hardware — lives under one taxonomy.
+        </p>
+        <div class="sans" style="display: flex; gap: 12px; margin-top: 30px;">
+          <a href={ARTICLE} style={btnPrimary}>Start with Foundations</a>
+          <a href="/experiments" style={btnGhost}>Browse experiments</a>
+        </div>
+        <div class="sans" style="display: flex; gap: 36px; margin-top: 38px;">
+          {stats.map(([n, l]) => (
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <span style="font-family: var(--serif); font-size: 30px; font-weight: 500; letter-spacing: -.02em;">{n}</span>
+              <span style="font-size: 12.5px; color: var(--ink-faint); letter-spacing: .02em;">{l}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <ChartCard />
+    </section>
+  )}
+
+  {variant === 'index' && (
+    <Fragment>
+      <div style="padding: 24px 0 30px; border-bottom: 1px solid var(--line); margin-bottom: 36px;">
+        <h1 style="font-family: var(--serif); font-weight: 600; font-size: 46px; letter-spacing: -.03em; margin: 0;">VisionLab</h1>
+        <p style="font-family: var(--serif); font-size: 19px; color: var(--ink-soft); margin: 12px 0 0; max-width: 560px;">The reference + lab notebook for computer vision. Pick a pillar, or jump to the latest experiment.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 300px; gap: 44px; align-items: start;">
+        <div>
+          <SectionHead kicker="Contents" title="Browse the six pillars" />
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 20px;">
+            {PILLARS.map((p) => <PillarCard pillar={p} />)}
+          </div>
+        </div>
+        <aside style="display: flex; flex-direction: column; gap: 18px; position: sticky; top: 88px;">
+          <div style="background: var(--card); border: 1px solid var(--line); border-radius: var(--rad-lg); padding: 16px;">
+            <div class="eyebrow" style="margin-bottom: 14px;">Start here</div>
+            {startHere.map((t, i) => (
+              <a href={ARTICLE} style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-family: var(--serif); font-size: 15.5px; color: var(--ink); cursor: pointer;">
+                <span class="mono" style="font-size: 12px; color: var(--accent); font-weight: 600;">{String(i + 1).padStart(2, '0')}</span>
+                <span>{t}</span>
+              </a>
+            ))}
+          </div>
+          <div style="background: var(--card); border: 1px solid var(--line); border-radius: var(--rad-lg); padding: 0; overflow: hidden;">
+            <div style="padding: 16px 16px 0;"><div class="eyebrow">Featured chart</div></div>
+            <div style="padding: 8px 12px 14px;"><ParetoMini compact client:visible /></div>
+          </div>
+        </aside>
+      </div>
+    </Fragment>
+  )}
+
+  {variant === 'showcase' && (
+    <Fragment>
+      <section style="text-align: center; max-width: 760px; margin: 10px auto 36px;">
+        <div class="eyebrow" style="color: var(--live);">◆ Interactive by default</div>
+        <h1 style="font-family: var(--serif); font-weight: 500; font-size: 52px; line-height: 1.05; letter-spacing: -.03em; margin: 14px 0 0;">Don't read about convolution.<br /><em style="font-style: italic; color: var(--accent); font-weight: 500;">Slide the kernel yourself.</em></h1>
+        <p style="font-family: var(--serif); font-size: 19px; line-height: 1.55; color: var(--ink-soft); margin: 20px auto 0; max-width: 580px; text-wrap: pretty;">
+          Every foundational concept on VisionLab is a live widget. Here's the one that starts it all —
+          drag the stride, watch the feature map breathe. Then keep going through 41 more.
+        </p>
+      </section>
+      <section style="max-width: 880px; margin: 0 auto;">
+        <ConvDemo client:visible />
+        <div class="sans" style="display: flex; gap: 12px; justify-content: center; margin-top: 28px;">
+          <a href={ARTICLE} style={btnPrimary}>Read the full article</a>
+          <a href={ARTICLE} style={btnGhost}>See all demos</a>
+        </div>
+      </section>
+    </Fragment>
+  )}
+
+  {/* —— shared: pillars —— */}
+  {variant !== 'index' && (
+    <section style="margin-top: 64px;">
+      <SectionHead kicker="The taxonomy" title="Six pillars, one path" action="Full contents" />
+      <div style={`display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;`}>
+        {PILLARS.map((p) => <PillarCard pillar={p} dense={variant === 'showcase'} />)}
+      </div>
+    </section>
+  )}
+
+  {/* —— shared: experiments —— */}
+  <section style="margin-top: 64px;">
+    <SectionHead kicker="The heartbeat" title="Latest experiments" action="All experiments" />
+    <ExperimentList />
+  </section>
+</div>
