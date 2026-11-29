@@ -3,16 +3,151 @@ title: Optimization & training
 part: 1
 order: 5
 summary: >-
-  Loss landscapes, SGD, momentum, RMSProp, Adam, warmup and cosine learning-rate schedules, and
-  scaling knobs.
+  Navigate ravines, saddles, and multi-minima landscapes with SGD, Momentum, RMSProp, and AdamW,
+  plus warmup + cosine learning-rate schedules and scaling knobs.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - GradientDescent
-  - LrSchedulePlot
-sources: []
-verified: false
+  - OptimizerRaceFigure
+  - LrScheduleFigure
+sources:
+  - "Polyak, Some methods of speeding up the convergence of iteration methods (1964)"
+  - "Kingma & Ba, Adam: a method for stochastic optimization (2015)"
+  - "Goyal et al., Accurate, large minibatch SGD: training ImageNet in 1 hour (2017)"
+  - "Li et al., Visualizing the loss landscape of neural nets (2018)"
+  - "Loshchilov & Hutter, Decoupled weight decay regularization (AdamW) (2019)"
+  - "Foret et al., Sharpness-aware minimization (SAM) (2021)"
+verified: true
+readingTime: "13 min"
 ---
 
-Loss landscapes, SGD, momentum, RMSProp, Adam, warmup and cosine learning-rate schedules, and scaling knobs.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import OptimizerRaceFigure from '@figures/deep-learning-vision/OptimizerRaceFigure';
+import LrScheduleFigure from '@figures/deep-learning-vision/LrScheduleFigure';
+
+<Opening
+  eyebrow="Part 1 · Ch. 5"
+  title="Optimization & training"
+  promise="Backprop tells you which way is downhill; this chapter is about actually getting down — through ravines that make naive descent zigzag, saddles where it stalls, and the schedules and optimizers that turned training from black art into engineering."
+  readingTime="13 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="opt-race">
+  <Step state={{ surf: 'ravine', optA: 'sgd', optB: 'adam', lr: 0.04 }}>
+    ## Downhill, blindfolded
+
+    Picture the <Term>loss landscape</Term> as terrain: every possible setting of the weights is a place, and altitude is how wrong the network is there. Training is hiking downhill in fog — you can't see the valley, only feel the slope under your feet. The whole field of optimizers is about hiking that blind descent *well*.
+
+    ### Why plain descent struggles
+
+    On a round bowl, stepping straight downhill works. Real landscapes are not round. In a *ravine* — steep across, gentle along — the straight-downhill step points mostly at the opposite wall, so you bounce side to side while inching forward. <Term>Momentum</Term> fixes the bouncing the way a rolling ball would: opposite swings cancel, consistent progress compounds. <Term term="adaptive methods">Adaptive optimizers</Term> like Adam go further, giving every direction its own step size.
+
+    <Depth level="mechanics">
+      ### SGD & the batch
+
+      The base update is stochastic gradient descent on a <Term>mini-batch</Term>:
+
+      $$\theta \leftarrow \theta - \eta \cdot \nabla L(\theta;\, \text{batch})$$
+
+      The batch gradient is an unbiased but noisy estimate of the true one; batch size trades estimate quality against steps per epoch. Batch GD (the whole dataset) wastes compute on precision you don't need; batch 1 is pure noise. Practical sizes balance GPU utilization against the (mild) generalization cost of very large batches.
+
+      ### Momentum & Nesterov
+
+      Momentum keeps a velocity $v \leftarrow \beta v - \eta \nabla L$, $\theta \leftarrow \theta + v$ ($\beta \approx 0.9$): an exponential average of gradients. In a ravine the cross-axis components alternate signs and cancel; the along-axis components agree and accumulate up to a factor $1/(1 - \beta) \approx 10\times$. Nesterov evaluates the gradient at the look-ahead point $\theta + \beta v$, a small but consistently helpful correction.
+    </Depth>
+  </Step>
+
+  <Step state={{ surf: 'saddle', optA: 'sgd', optB: 'adam', lr: 0.04 }}>
+    ### Saddles and adaptive steps
+
+    At a *saddle* the ground flattens and vanilla descent stalls; Adam rescales each coordinate by its recent gradient magnitude and walks straight off the ridge.
+
+    <Callout kind="live" title="Race them yourself">
+      Press **Play** on the **Ravine**, **Saddle**, or **Multi-minima** surface — click anywhere on the contour map to pick a starting point, or crank the learning rate until one optimizer flies off the map.
+    </Callout>
+
+    <Depth level="mechanics">
+      ### Adaptive methods & AdamW
+
+      AdaGrad divides each coordinate's step by the root of its accumulated squared gradients — great for sparse features, but the accumulator only grows, so steps decay to zero. RMSProp swaps the sum for an exponential average; Adam adds first-moment averaging (momentum) and bias corrections for the early steps: $\theta \leftarrow \theta - \eta \cdot \hat{m} / (\sqrt{\hat{v}} + \varepsilon)$. One subtlety matters in practice: L2 regularization added to the loss gets *rescaled* by Adam's denominator, weakening it for high-gradient weights. AdamW applies <Term>weight decay</Term> directly to $\theta$ instead — decoupled — and is the default for transformers and most modern vision training.
+    </Depth>
+
+    <Depth level="deep">
+      ### The noise is a feature
+
+      SGD's gradient noise acts like a temperature: it lets trajectories escape narrow basins and saddle neighborhoods that trap deterministic descent (strict-saddle results formalize this — noise makes saddles measure-zero events). The implicit-regularization literature goes further: SGD's stationary behavior prefers minima whose loss is flat across the batch distribution, an effect proportional to `lr / batch` — one reason the "linear scaling rule" (double batch ⇒ double LR) keeps not just speed but generalization roughly constant, and why enormous batches need tricks (LARS/LAMB layer-wise scaling) to match small-batch quality.
+
+      ### Sharp vs flat minima
+
+      Keskar et al. observed large-batch training finds "sharper" minima that generalize worse; Dinh et al. countered that sharpness isn't reparameterization-invariant, so the story can't be that simple. The productive truce: measures like SAM (sharpness-aware minimization, which explicitly optimizes worst-case nearby loss) improve generalization in practice, and loss-landscape visualization (Li et al. 2018) shows skip connections visibly smooth the terrain. Meanwhile Goyal et al.'s "ImageNet in 1 hour" remains the canonical existence proof that with warmup + linear scaling, optimization is rarely the bottleneck — data and architecture are.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Live 2D optimizer race on Bowl, Ravine, Saddle, and Multi-minima surfaces; click the map to choose any starting point.">
+    <OptimizerRaceFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="lr-sched">
+  <Step state={{ sched: 'cosine', warmup: 0.1 }}>
+    ## Hot then cold
+
+    The step size itself wants to change over time: big early steps to cover ground and escape bad regions, small late steps to settle into a good minimum without bouncing back out. That's all a <Term term="learning rate">learning-rate</Term> schedule is — annealing, like cooling metal slowly so it hardens without cracks.
+
+    <Depth level="mechanics">
+      ### Schedules
+
+      Step decay ($\times 0.1$ at milestones) trained the ResNet era; <Term>warmup</Term> + cosine is today's default — warmup protects the run while Adam's second-moment estimates are garbage (few samples) and the random init produces wild gradients; the cosine tail anneals to near zero with no milestones to tune.
+    </Depth>
+  </Step>
+
+  <Step state={{ sched: 'onecycle', warmup: 0.1 }}>
+    ### One-cycle & the practical knobs
+
+    Three more levers round out a real training run: the <Term>mini-batch</Term> size (how many examples vote on each step — more votes, smoother but costlier steps), <Term>gradient accumulation</Term> (fake a big batch on a small GPU), and <Term>mixed precision</Term> (half-size numbers, double the speed). None changes the math of descent; all change what fits in memory and how fast the fog-hike goes.
+
+    <Predict
+      question="Why do large networks and AdamW runs begin with a linear warmup instead of starting immediately at the peak learning rate?"
+      options={["Random weights and tiny early sample counts make Adam's variance estimates noisy, causing wild first steps", "Warmup reduces total floating-point operations per epoch", "Cosine schedules cannot be evaluated at t = 0"]}
+      answer="Random weights and tiny early sample counts make Adam's variance estimates noisy, causing wild first steps"
+    >
+      At step 1 both weights and adaptive second-moment estimates are noisy; ramping up from near zero stabilizes early updates before hitting full $\eta_0$.
+    </Predict>
+
+    <Depth level="mechanics">
+      One-cycle deliberately overshoots the stable LR mid-run as a regularizer.
+
+      ### Scaling knobs
+
+      <Term>Gradient accumulation</Term>: sum $k$ micro-batch gradients, step once — identical math to a $k\times$-larger batch (mind BatchNorm, which still sees micro-batches). <Term>Mixed precision</Term>: compute in `fp16`/`bf16`, keep `fp32` master weights; `fp16` needs loss scaling so small gradients don't underflow, `bf16`'s wider exponent usually doesn't. When batch size changes, scale the LR with it (the linear scaling rule) and re-warmup.
+
+      <Callout kind="note" title="A sane default recipe">
+        AdamW ($\beta = 0.9 / 0.999$, `wd = 0.05`) · cosine schedule with 5% warmup · `bf16` mixed precision · the largest batch that fits, LR scaled linearly with it. Tune the peak LR first; everything else is second-order.
+      </Callout>
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Compare constant, step decay, warmup + cosine, and one-cycle learning-rate schedules over training.">
+    <LrScheduleFigure client:visible />
+  </Figure>
+</Spread>
+
+<Remember>
+  Momentum cancels ravine zigzags, AdamW rescales each parameter adaptively with decoupled weight decay, and a warmup + cosine schedule starts gentle, explores fast, and cools into a clean minimum.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Polyak', title: 'Some methods of speeding up the convergence of iteration methods', year: '1964' },
+    { author: 'Kingma & Ba', title: 'Adam: a method for stochastic optimization', year: '2015' },
+    { author: 'Goyal et al.', title: 'Accurate, large minibatch SGD: training ImageNet in 1 hour', year: '2017' },
+    { author: 'Li et al.', title: 'Visualizing the loss landscape of neural nets', year: '2018' },
+    { author: 'Loshchilov & Hutter', title: 'Decoupled weight decay regularization (AdamW)', year: '2019' },
+    { author: 'Foret et al.', title: 'Sharpness-aware minimization (SAM)', year: '2021' },
+  ]}
+/>

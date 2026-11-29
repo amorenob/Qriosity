@@ -76,3 +76,22 @@
   definition: "Verifying analytic gradients against finite differences (f(θ+ε)−f(θ−ε))/2ε on a few coordinates."
 - term: vjp
   definition: "Vector–Jacobian product: what one backprop step through an operation actually computes, without materializing the Jacobian."
+
+- term: loss landscape
+  definition: "The loss as a function of all parameters — a surface in millions of dimensions that training navigates blind."
+- term: mini-batch
+  definition: "A small random subset of the data used to estimate the gradient each step — cheaper and noisier than the full set."
+- term: momentum
+  definition: "An exponential moving average of past gradients used as the step direction; smooths zigzags, plows through small bumps."
+- term: adaptive methods
+  definition: "Optimizers (AdaGrad, RMSProp, Adam) that maintain a per-parameter step size from each parameter's own gradient history."
+- term: learning rate
+  definition: "The step-size multiplier η — the single most consequential hyperparameter in deep learning."
+- term: warmup
+  definition: "Starting with a tiny LR and ramping up over the first steps, while random weights and fresh optimizer statistics stabilize."
+- term: weight decay
+  definition: "Shrinking weights toward zero each step — L2 regularization, properly decoupled from the gradient in AdamW."
+- term: mixed precision
+  definition: "Computing in fp16/bf16 with fp32 master weights — ~2× memory/speed, with loss scaling to protect tiny gradients."
+- term: gradient accumulation
+  definition: "Summing gradients over several small batches before stepping — simulating a large batch in limited memory."
