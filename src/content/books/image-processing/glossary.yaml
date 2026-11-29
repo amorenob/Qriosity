@@ -162,3 +162,22 @@
   definition: A point where intensity changes in two independent directions — localizable in both axes, unlike an edge.
 - term: aperture problem
   definition: Seen through a small window, motion along an edge is invisible — only corners pin down position (and motion) fully.
+
+- term: keypoint
+  definition: A distinctive, re-findable location in an image (typically corner- or blob-like), with a position, scale and orientation.
+- term: descriptor
+  definition: A vector summarizing the appearance around a keypoint, built to stay similar under viewpoint and lighting changes.
+- term: sift
+  definition: Scale-Invariant Feature Transform: blob keypoints from a difference-of-Gaussians pyramid + a 128-D gradient-histogram descriptor.
+- term: ratio test
+  definition: Trust a match only if its best candidate is much closer than its second-best — ambiguity is a reliable sign of error.
+- term: ransac
+  definition: RANdom SAmple Consensus: repeatedly fit a model to minimal random subsets and keep the one most points agree with.
+- term: inlier
+  definition: A data point consistent with the fitted model; RANSAC's vote of confidence.
+- term: homography
+  definition: The 3×3 projective transform relating two views of a plane (or any two views from a rotating camera).
+- term: bag of visual words
+  definition: Quantize descriptors into a vocabulary and describe an image by word counts — text retrieval machinery, applied to pixels.
+- term: gabor filter
+  definition: An oriented sinusoid under a Gaussian window — a band-pass filter selective for frequency and orientation, much like V1 simple cells.

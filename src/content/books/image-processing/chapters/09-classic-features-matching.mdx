@@ -2,14 +2,145 @@
 title: Classic features & matching
 part: 3
 order: 9
-summary: Local invariant descriptors (SIFT/ORB), Lowe ratio test, and RANSAC geometric outlier rejection.
+summary: >-
+  Find re-findable points, describe their neighborhoods, match the descriptions — and then, because
+  many matches will be wrong, let geometry vote out the liars.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - MatchAndRansac
-sources: []
-verified: false
+  - MatchRansacFigure
+sources:
+  - author: Lowe
+    title: Distinctive image features from scale-invariant keypoints
+    year: 2004
+  - author: Fischler & Bolles
+    title: Random sample consensus
+    year: 1981
+  - author: Sivic & Zisserman
+    title: "Video Google: a text retrieval approach to object matching"
+    year: 2003
+  - author: Rublee et al.
+    title: "ORB: an efficient alternative to SIFT or SURF"
+    year: 2011
+  - author: Sarlin et al.
+    title: "SuperGlue: learning feature matching with graph neural networks"
+    year: 2020
+verified: true
+updated: "2026-06-11"
+readingMinutes: 12
 ---
 
-Local invariant descriptors (SIFT/ORB), Lowe ratio test, and RANSAC geometric outlier rejection.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import MatchRansacFigure from '../../../../figures/image-processing/MatchRansacFigure';
+
+<Opening
+  chapter="Chapter 9"
+  title="Classic features & matching"
+  dek="Panoramas, 3D reconstruction, and a decade of recognition research all rested on one workflow: find re-findable points, describe their neighborhoods, match the descriptions — and then, because many matches will be wrong, let geometry vote out the liars."
+  readingMinutes={12}
+/>
+
+<Spread id="match-ransac" label="Feature matching, ratio test & RANSAC">
+  <Step state={{ ratioTest: false, ransacRun: false, seed: 42 }}>
+    ## Landmarks, not pixels
+
+    To stitch two photos into a panorama, you need to know which point in one photo is which point in the other. Comparing every pixel is hopeless — lighting changed, the camera rotated, the scale shifted. The classic insight: don't match pixels, match <Term term="keypoint">landmarks</Term> — a few hundred distinctive spots, chosen precisely because they're recognizable from elsewhere.
+
+    ### Describing a neighborhood
+
+    Around each landmark, build a compact summary — a <Term>descriptor</Term> — designed to survive the transformations photos actually undergo. <Term term="sift">SIFT</Term>, the canonical example, measures everything relative to the keypoint's own scale and dominant orientation: rotate the photo and the description rotates with it, so it reads the same. It then records *gradient patterns* rather than raw brightness, shrugging off lighting changes too.
+
+    <Depth level="mechanics">
+      ### SIFT in four steps
+
+      <Term term="sift">SIFT</Term> in four steps: **(1) detect** blobs as extrema of a difference-of-Gaussians pyramid across space *and* scale (this is where the image-pyramid chapter pays off); **(2) localize** each to sub-pixel accuracy and prune edge responses with the structure tensor; **(3) orient** by the dominant gradient direction in a local histogram; **(4) describe** with a 4×4 grid of 8-bin gradient-orientation histograms — 128 numbers, normalized to tame lighting.
+
+      ### Binary descriptors
+
+      When SIFT was too slow for real-time SLAM, BRIEF replaced histograms with ~256 pairwise intensity comparisons — each yielding one *bit* — and matching became Hamming distance (a few XOR/popcount instructions). ORB added orientation compensation and a learned, decorrelated bit layout. The accuracy/speed trade-off is real but modest; ORB still powers most open-source SLAM.
+    </Depth>
+
+    ### Most matches are wrong
+
+    Match descriptors by nearest neighbor and you'll always get an answer — including for keypoints whose true partner isn't even in the other photo. Repetitive structure (windows, leaves, bricks) makes things worse. In real pipelines a third or more of raw matches are simply wrong, and averaging over them would wreck any panorama.
+  </Step>
+
+  <Step state={{ ratioTest: true, ransacRun: false, seed: 42 }}>
+    ### Pre-filtering with the ratio test
+
+    Toggle the ratio test on and the faint dotted lines drop away immediately — matches whose runner-up candidate was almost as close as the winner are too ambiguous to trust.
+
+    <Depth level="mechanics">
+      ### The ratio test
+
+      Lowe's <Term>ratio test</Term> compares each query descriptor's nearest neighbor distance $d_1$ against the second nearest $d_2$: accept only if $d_1 / d_2 < 0.7\text{--}0.8$. The rationale: a correct match is usually *much* closer than the runner-up, while a spurious match has many near-ties. It's a confidence filter that needs no geometry at all — which is exactly why it can't catch everything, and geometry must finish the job.
+    </Depth>
+  </Step>
+
+  <Step state={{ ratioTest: true, ransacRun: true, seed: 42 }}>
+    ## Consensus finds the truth
+
+    <Term term="ransac">RANSAC</Term>'s logic is almost social: correct matches all agree on one story (the true camera motion), while wrong matches each tell their own. So: pick a tiny random sample, fit the story it implies, and count how many other matches corroborate it. Repeat. The story with the most votes wins, and everyone who disagrees is discarded as an outlier. It works even when wrong matches outnumber right ones — liars can't coordinate.
+
+    <Predict prompt="If you turn the ratio test back off and run RANSAC on all 24 raw matches (about a third of them outliers), does RANSAC still find the right consensus?">
+      Yes — wrong matches disagree with each other geometrically, so two true inliers still collect a big green consensus while random outlier pairs win almost no votes.
+    </Predict>
+
+    <Callout kind="live" title="Try it yourself">
+      About a third of the figure's matches are planted lies. Toggle the **Lowe ratio test**, then click **Run RANSAC** (or **Re-sample RANSAC**) and watch the green consensus emerge from the noise.
+    </Callout>
+
+    <Depth level="mechanics">
+      ### RANSAC, quantified
+
+      To be $p = 99\%$ sure of sampling at least one all-inlier minimal set, with inlier fraction $w$ and sample size $n$, you need
+
+      $$k = \frac{\log(1 - p)}{\log(1 - w^n)}$$
+
+      iterations — e.g. $w = 0.5$, $n = 4$ (a <Term>homography</Term>) → 72 rounds; pennies on modern hardware. Small $n$ matters enormously: the similarity transform in the figure needs only 2 correspondences, a homography 4, a fundamental matrix 7–8. After the vote, refit on all <Term term="inlier">inliers</Term> by least squares for precision.
+
+      <Callout kind="note" title="The pipeline that built panoramas">
+        detect → describe → match → ratio test → RANSAC → refit. Every panorama stitcher, most AR trackers, and the front end of every classical structure-from-motion system is this exact sequence with different models plugged into the RANSAC slot.
+      </Callout>
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="24 synthetic keypoint matches (~34% outliers): toggle Lowe's ratio test and run 250-hypothesis RANSAC to isolate green inliers.">
+    <MatchRansacFigure client:visible />
+  </Figure>
+</Spread>
+
+<Depth level="deep">
+  ## From local features to recognition
+
+  Before deep learning, local features also carried *recognition*: if descriptors characterize patches, then statistics over descriptors can characterize whole images.
+
+  ### Bag of visual words
+
+  Cluster a few million SIFT descriptors (k-means, $k \approx 10^4\text{--}10^6$) into a visual vocabulary; describe each image by its histogram of <Term term="bag of visual words">word</Term> occurrences, weighted by TF-IDF, indexed with an inverted file — Google-for-images, literally borrowed from text retrieval (Sivic & Zisserman's Video Google). With spatial verification (RANSAC on the matched words) this ran city-scale landmark search; VLAD and Fisher vectors refined the pooling. The pipeline's DNA survives: modern retrieval swaps SIFT for CNN/ViT embeddings but keeps the quantize-index-verify skeleton.
+
+  ### Texture & filter banks
+
+  A parallel thread described *stuff* rather than *things*: texture as the statistics of filter-bank responses. <Term term="gabor filter">Gabor filters</Term> — oriented sinusoids under Gaussian windows, tuned like V1 simple cells — and textons (clustered filter responses) classified materials; LBP encoded each pixel's neighborhood ordering into a binary code cheap enough for embedded face detection. Squint and a filter bank is a fixed, hand-designed first convolutional layer — which is precisely what the first layer of a trained CNN learns to resemble.
+
+  ### The learned successors
+
+  Each stage has been replaced by a network: SuperPoint (self-supervised detection + description), SuperGlue and LightGlue (matching as graph attention over both keypoint sets), MAGSAC++ (threshold-free robust estimation), and LoFTR (detector-free dense matching). The structure of the classic pipeline survives intact underneath — which is why understanding this chapter makes those papers readable.
+</Depth>
+
+<Remember>
+  Classic correspondence follows one durable chain: detect invariant keypoints, describe their neighborhoods, prune ambiguous matches with Lowe's ratio test, and let RANSAC vote out geometric outliers before refitting on the inliers.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Lowe', title: 'Distinctive image features from scale-invariant keypoints', year: 2004 },
+    { author: 'Fischler & Bolles', title: 'Random sample consensus', year: 1981 },
+    { author: 'Sivic & Zisserman', title: 'Video Google: a text retrieval approach to object matching', year: 2003 },
+    { author: 'Rublee et al.', title: 'ORB: an efficient alternative to SIFT or SURF', year: 2011 },
+    { author: 'Sarlin et al.', title: 'SuperGlue: learning feature matching with graph neural networks', year: 2020 },
+  ]}
+/>
