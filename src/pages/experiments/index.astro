@@ -1,26 +1,197 @@
 ---
-/* Experiments feed — the "heartbeat" of the site (design doc §6). */
-import BaseLayout from '../../components/layout/BaseLayout.astro';
-import SectionHead from '../../components/home/SectionHead.astro';
-import ExperimentList from '../../components/home/ExperimentList.astro';
+/* Experiments log — VisionLab reproducible benchmark entries + Pareto frontier figure. */
+import LibraryLayout from '../../kit/layouts/LibraryLayout.astro';
+import ParetoFigure from '../../figures/vision-practice/ParetoFigure';
+import { EXPERIMENTS } from '../../data/experiments';
 ---
-<BaseLayout title="Experiments — VisionLab">
-  <div class="rise" style="max-width: var(--maxw); margin: 0 auto; padding: 40px 32px 100px;">
-    <nav class="sans" style="display: flex; align-items: center; gap: 9px; font-size: 13px; margin-bottom: 26px;">
-      <a style="color: var(--ink-faint); font-weight: 500;" href="/">Home</a>
-      <span style="color: #cfccc2;">/</span>
-      <span style="color: var(--ink); font-weight: 600;">Experiments</span>
+<LibraryLayout title="Experiments — Qriosity" book="vision-practice">
+  <div class="exp-shell">
+    <nav class="exp-crumbs sans" aria-label="Breadcrumb">
+      <a href="/">Library</a>
+      <span>/</span>
+      <span aria-current="page">Experiments</span>
     </nav>
 
-    <header style="padding-bottom: 30px; border-bottom: 1px solid var(--line); margin-bottom: 36px;">
-      <div class="eyebrow" style="color: var(--live);">The heartbeat</div>
-      <h1 style="font-family: var(--serif); font-weight: 500; font-size: 46px; line-height: 1.04; letter-spacing: -.03em; margin: 6px 0 0;">Experiment log</h1>
-      <p style="font-family: var(--serif); font-size: 19px; line-height: 1.5; color: var(--ink-soft); margin: 14px 0 0; max-width: 640px; text-wrap: pretty;">
-        Every benchmark is a reproducible recipe — hardware, dataset, version and date — not a screenshot. A steady stream of small, self-contained entries keeps the numbers honest.
+    <header class="exp-header">
+      <div class="eyebrow" style="color: var(--live);">VisionLab · Benchmark log</div>
+      <h1 class="exp-title">Experiment log</h1>
+      <p class="exp-dek">
+        Every benchmark is a reproducible recipe — hardware, dataset, version and date — not a screenshot.
+        A steady stream of small, self-contained entries keeps the numbers honest.
       </p>
     </header>
 
-    <SectionHead kicker="Recently run" title="Latest experiments" />
-    <ExperimentList />
+    <section class="exp-section" aria-labelledby="pareto-heading">
+      <div class="exp-section-head">
+        <div class="eyebrow" style="color: var(--ink-faint);">Accuracy vs throughput</div>
+        <h2 id="pareto-heading" class="exp-h2">Detection Pareto frontier</h2>
+      </div>
+      <div class="kit-figure-card">
+        <ParetoFigure client:visible />
+        <p class="kit-figure-caption">
+          COCO mask mAP against fp16 RTX 4090 throughput. Hover or click any model to inspect parameters and frontier status.
+        </p>
+      </div>
+    </section>
+
+    <section class="exp-section" aria-labelledby="log-heading">
+      <div class="exp-section-head">
+        <div class="eyebrow" style="color: var(--ink-faint);">Recently run</div>
+        <h2 id="log-heading" class="exp-h2">Latest experiments</h2>
+      </div>
+
+      <div class="exp-table">
+        <div class="exp-row exp-row--head sans">
+          <span>Date</span>
+          <span>Experiment</span>
+          <span>Task</span>
+          <span>Hardware</span>
+          <span style="text-align: right;">Result</span>
+        </div>
+        {EXPERIMENTS.map((e) => (
+          <div class="exp-row">
+            <span class="mono exp-date">{e.date}</span>
+            <span class="exp-name">{e.title}</span>
+            <span class="sans exp-task">{e.task}</span>
+            <span class="mono exp-hw">{e.hw}</span>
+            <span class={`mono exp-delta ${e.up ? 'exp-delta--up' : ''}`}>
+              {e.up ? '↑' : '↓'} {e.delta}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
   </div>
-</BaseLayout>
+</LibraryLayout>
+
+<style>
+  .exp-shell {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 36px 28px 96px;
+  }
+  .exp-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-faint);
+    margin-bottom: 24px;
+  }
+  .exp-crumbs a {
+    color: var(--ink-faint);
+    font-weight: 500;
+  }
+  .exp-crumbs [aria-current='page'] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .exp-header {
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 36px;
+  }
+  .exp-title {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: clamp(34px, 5vw, 48px);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    margin: 8px 0 0;
+  }
+  .exp-dek {
+    font-family: var(--serif);
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    margin: 14px 0 0;
+    max-width: 640px;
+    text-wrap: pretty;
+  }
+  .exp-section {
+    margin-bottom: 44px;
+  }
+  .exp-section-head {
+    margin-bottom: 16px;
+  }
+  .exp-h2 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 26px;
+    margin: 4px 0 0;
+    letter-spacing: -0.015em;
+  }
+  .exp-table {
+    border: 1px solid var(--line);
+    border-radius: var(--rad-lg);
+    overflow: hidden;
+    background: var(--card);
+  }
+  .exp-row {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) 128px 110px 112px;
+    gap: 14px;
+    padding: 14px 18px;
+    align-items: center;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .exp-row:last-child {
+    border-bottom: none;
+  }
+  .exp-row--head {
+    padding: 11px 18px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .exp-date {
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+  .exp-name {
+    font-family: var(--serif);
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .exp-task {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+  .exp-hw {
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .exp-delta {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 99px;
+    text-align: center;
+    justify-self: end;
+    color: var(--ink-faint);
+    background: var(--paper-2);
+  }
+  .exp-delta--up {
+    color: var(--live);
+    background: var(--live-wash);
+  }
+  @media (max-width: 760px) {
+    .exp-row--head {
+      display: none;
+    }
+    .exp-row {
+      grid-template-columns: 1fr auto;
+      gap: 6px 12px;
+    }
+    .exp-date,
+    .exp-task,
+    .exp-hw {
+      font-size: 11.5px;
+    }
+  }
+</style>
