@@ -7,7 +7,7 @@ promise: >-
   See how photographs become arrays of numbers and how convolutions, frequency analysis, morphology,
   edges, and features pull structure out of pixels.
 maintainer: owner
-status: building
+status: published
 parts:
   - 'n': 1
     title: From Light to Numbers

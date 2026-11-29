@@ -112,8 +112,8 @@ function ImageCanvas({
   );
 }
 
-export default function FourierFigure() {
-  const { params, override, following, resume } = useSpreadStep<FourierParams>('fourier', DEFAULTS);
+export default function FourierFigure({ spreadId = 'fourier' }: { spreadId?: string }) {
+  const { state: params, setState: override, following, refollow } = useSpreadStep<FourierParams>(spreadId, DEFAULTS);
   const tokens = readTokens();
 
   const img = useMemo(() => makeFourierImage(params.imgKey, FOURIER_N), [params.imgKey]);
@@ -196,7 +196,7 @@ export default function FourierFigure() {
             max={60}
             step={0.2}
             unit="%"
-            format={(v) => v.toFixed(1)}
+            formatValue={(v) => v.toFixed(1)}
             onChange={(v) => override({ keepPct: v })}
           />
         ) : (
@@ -224,11 +224,13 @@ export default function FourierFigure() {
       </ControlsRow>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-          <Readout label="Kept" value={`${result.keptCount.toLocaleString()} / ${(FOURIER_N * FOURIER_N).toLocaleString()}`} />
-          <Readout label="Energy" value={`${pctEnergy.toFixed(1)}%`} />
-        </div>
-        <FollowPill following={following} onResume={resume} />
+        <Readout
+          items={[
+            ['Kept', `${result.keptCount.toLocaleString()} / ${(FOURIER_N * FOURIER_N).toLocaleString()}`],
+            ['Energy', `${pctEnergy.toFixed(1)}%`],
+          ]}
+        />
+        {!following && <FollowPill onClick={refollow} />}
       </div>
 
       <p style={{ margin: 0, fontFamily: 'var(--serif)', fontSize: 13.5, lineHeight: 1.5, color: 'var(--ink-soft)' }}>

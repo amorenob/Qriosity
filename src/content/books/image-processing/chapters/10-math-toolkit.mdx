@@ -3,15 +3,139 @@ title: Math toolkit
 part: 3
 order: 10
 summary: >-
-  Linear algebra, eigenvalues and SVD low-rank image compression, Jacobians, probability, and
-  optimization refreshers.
+  Four refreshers — linear algebra, calculus, probability, optimization — tuned for what vision
+  actually uses.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - SvdImage
-sources: []
-verified: false
+  - SvdFigure
+sources:
+  - "Eckart & Young, The approximation of one matrix by another of lower rank (1936)"
+  - "Turk & Pentland, Eigenfaces for recognition (1991)"
+  - "Huber, Robust estimation of a location parameter (1964)"
+  - "Strang, Linear algebra and learning from data (2019)"
+verified: true
+readingTime: "13 min"
 ---
 
-Linear algebra, eigenvalues and SVD low-rank image compression, Jacobians, probability, and optimization refreshers.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import SvdFigure from '@figures/image-processing/SvdFigure';
+
+<Opening
+  eyebrow="Part 3 · Ch. 10"
+  title="Math toolkit"
+  promise="Four refreshers — linear algebra, calculus, probability, optimization — tuned for what vision actually uses. Not a course; a field guide to the handful of ideas every later chapter will quietly assume."
+  readingTime="13 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="svd" label="Singular Value Decomposition & low-rank images">
+  <Step state={{ k: 3 }}>
+    ## Images are matrices
+
+    A grayscale image *is* a matrix — chapter one said so. Which means every tool linear algebra owns applies to pictures directly, and the deepest of those tools is the <Term term="svd">SVD</Term>: a way of rewriting any matrix as a stack of layers, sorted from "carries the big picture" down to "barely matters".
+
+    At just $k = 3$ layers out of 56, the horizontal ramp, horizontal bands, and vertical bar are already in place.
+
+    <Depth level="mechanics">
+      ### SVD & least squares
+
+      The <Term term="svd">SVD</Term> factors any $m \times n$ matrix into rotations and a diagonal stretch:
+
+      $$A = U \,\Sigma\, V^\top$$
+
+      with $U, V$ orthonormal and $\Sigma = \operatorname{diag}(\sigma_1 \ge \sigma_2 \ge \dots)$. Truncating to $k$ terms gives the *best* rank-$k$ approximation in least-squares sense (Eckart–Young) — the figure's slider is this theorem made tactile. It also solves <Term>least squares</Term>: the minimum-norm solution of $\min \|Ax - b\|^2$ is $x = V \Sigma^+ U^\top b$, numerically stable even when $A$ is rank-deficient — which is why calibration and homography code calls `svd()` instead of inverting matrices.
+    </Depth>
+  </Step>
+
+  <Step state={{ k: 6 }}>
+    ### Watching details emerge
+
+    Slide $k$ upward to 6 and notice what resists: the disc and the diagonal stroke aren't axis-aligned products of a row and a column pattern, so they demand extra rank-1 layers.
+
+    <Predict
+      question="Why do the horizontal bands and vertical bar appear by rank 3, while the diagonal stroke takes many more layers?"
+      options={["Axis-aligned patterns are rank-1 outer products, while tilted shapes couple shifted rows and columns", "Diagonal pixels have smaller numerical values", "The Jacobi solver drops diagonal lines until the end"]}
+      answer="Axis-aligned patterns are rank-1 outer products, while tilted shapes couple shifted rows and columns"
+    >
+      Axis-aligned patterns are outer products of one column vector and one row vector (rank 1 each), whereas a tilted line couples every row index to a shifted column index and needs many singular vectors to represent sharply.
+    </Predict>
+  </Step>
+
+  <Step state={{ k: 15 }}>
+    ## One decomposition to rule them
+
+    By layer 15 (still a fraction of the 56 available), the image is essentially indistinguishable from the original. The bar chart shows why — the singular values collapse almost immediately.
+
+    The same trick under other names: keep the top layers of a *data* matrix and you get PCA, the standard way to compress feature vectors; "low-rank" structure is why recommendation engines and LoRA fine-tuning work. When you meet an <Term>eigenvector</Term> in the Harris corner detector or a <Term>least squares</Term> solve in camera calibration, it's this machinery again.
+
+    <Callout kind="live" title="Try it yourself">
+      Slide $k$ in the figure: with 56 layers available, the image is recognizable by layer 3 and essentially perfect by 15. Watch *which* details return last — that order is the image's own importance ranking.
+    </Callout>
+
+    <Depth level="deep">
+      ### PCA = SVD of the data matrix
+
+      Stack $n$ centered data vectors as rows of $X$. The covariance is $X^\top X / n$, and its eigenvectors are exactly the right singular vectors of $X$ — so PCA is the SVD applied to data, and Eckart–Young says projecting onto the top-$k$ components is the best $k$-dimensional linear summary. Eigenfaces (Turk & Pentland) did face recognition this way in 1991: faces $\approx$ low-rank. The spiritual successor is every learned embedding space; the diagnostic habit — look at the spectrum to see how many dimensions matter — transfers unchanged.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="56×56 real SVD via Jacobi eigensolver on AᵀA: compare rank-k reconstruction and singular value spectrum.">
+    <SvdFigure client:visible />
+  </Figure>
+</Spread>
+
+## Slopes in many dimensions
+
+Calculus enters vision through one question: *if I nudge this, how does that change?* The gradient answers it for one output; the <Term>Jacobian</Term> for many. And the <Term>chain rule</Term> — derivatives of composed steps multiply — is, almost verbatim, the backpropagation algorithm that trains every network in the deep learning book.
+
+<Depth level="mechanics">
+  ### Gradients, Jacobians, chain rule
+
+  For $f: \mathbb{R}^n \to \mathbb{R}$, the gradient $\nabla f$ points uphill steepest; for $f: \mathbb{R}^n \to \mathbb{R}^m$ the <Term>Jacobian</Term> $J \in \mathbb{R}^{m \times n}$ stacks the $m$ gradients. Compositions multiply Jacobians: $J_{g \circ f} = J_g \cdot J_f$. Backprop is just this product evaluated right-to-left (vector–Jacobian products), which is cheap when the output is a scalar loss. You already used these ideas: image gradients (chapter 8) are $\nabla$ of intensity; Lucas–Kanade flow solves a tiny least-squares with the structure tensor as its normal matrix.
+</Depth>
+
+## Uncertainty as a first language
+
+Sensors are noisy, matches are unreliable, labels are wrong. Probability gives vision a vocabulary for "how sure": noise is usually modeled <Term term="gaussian">Gaussian</Term>, fitting a model means making the data look likely (<Term term="mle">MLE</Term>), and adding prior beliefs (<Term term="map">MAP</Term>) is the principled version of every regularizer you'll meet. Optimization then turns all of it into algorithms: define a cost, follow the downhill slope (<Term term="gradient descent">gradient descent</Term>), and hope the landscape is kind.
+
+<Depth level="mechanics">
+  ### MLE, MAP & Gaussians
+
+  Given data $D$ and parameters $\theta$: <Term term="mle">MLE</Term> maximizes $p(D \mid \theta)$; <Term term="map">MAP</Term> maximizes $p(D \mid \theta)\,p(\theta)$. Take logs and Gaussian likelihoods become squared errors — minimizing $\|\text{error}\|^2$ *is* MLE under Gaussian noise, and a Gaussian prior on $\theta$ *is* L2 regularization. The <Term>Gaussian</Term> earns its ubiquity: closed under linear transforms, fully specified by mean and covariance (whose eigenvectors are PCA again), and the central limit theorem keeps producing it.
+
+  ### Gradient descent
+
+  $\theta \leftarrow \theta - \eta \nabla L(\theta)$: the workhorse. The step size $\eta$ trades stability for speed; curvature (the Hessian's eigenvalues) sets the safe range. Stochastic variants estimate $\nabla L$ from mini-batches — noise that costs precision but buys speed and, empirically, better minima. Momentum and Adam reshape the step using gradient history. That's 90% of what the deep-learning book needs from optimization.
+
+  <Callout kind="note" title="Lagrange multipliers, in one line">
+    To optimize under a constraint $g(\theta) = 0$, demand $\nabla L \parallel \nabla g$. That single idea produces the eigenvalue problems behind PCA and the trust-region steps in bundle adjustment.
+  </Callout>
+</Depth>
+
+<Depth level="deep">
+  ### Why squared error ⇔ Gaussian (and when not)
+
+  $-\log$ of a Gaussian is a quadratic: every least-squares cost silently assumes Gaussian noise. The assumption fails exactly where vision lives — outliers from wrong matches have far heavier tails — and the fixes form a ladder you've already climbed: L1/Huber losses (heavy-tailed likelihoods), M-estimators with redescending influence, and RANSAC (chapter 9) as the extreme case where outliers get zero influence. Robust statistics isn't a luxury topic in vision; it's the default condition.
+
+  ### Convexity & its absence
+
+  <Term>Convexity</Term> buys certainty: one basin, global optimum, convergence guarantees. Least squares, Lasso and SVMs live there. Almost nothing in modern vision does — yet SGD on wildly non-convex deep nets finds excellent minima anyway. Partial explanations (over-parameterization smoothing the landscape, the neural tangent kernel regime, implicit regularization of SGD noise) are an active research area; the practical takeaway is humbler: non-convexity is why initialization, learning-rate schedules and architecture choices matter at all.
+</Depth>
+
+<Remember>
+  Vision rests on four compact pillars of math: SVD/least squares for structure and projection, Jacobians and the chain rule for sensitivity and backprop, Gaussians/MLE/MAP for modeling noise and priors, and gradient descent for turning objectives into algorithms.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Eckart & Young', title: 'The approximation of one matrix by another of lower rank', year: '1936' },
+    { author: 'Turk & Pentland', title: 'Eigenfaces for recognition', year: '1991' },
+    { author: 'Huber', title: 'Robust estimation of a location parameter', year: '1964' },
+    { author: 'Strang', title: 'Linear algebra and learning from data', year: '2019' },
+  ]}
+/>

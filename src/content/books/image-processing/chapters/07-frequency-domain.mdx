@@ -13,31 +13,24 @@ status: published
 figures:
   - FourierFigure
 sources:
-  - author: Cooley & Tukey
-    title: An algorithm for the machine calculation of complex Fourier series
-    year: 1965
-  - author: Ahmed, Natarajan & Rao
-    title: Discrete cosine transform
-    year: 1974
-  - author: Oppenheim & Schafer
-    title: Discrete-Time Signal Processing
-    year: 2009
-  - author: Gonzalez & Woods
-    title: Digital Image Processing (ch. 4)
-    year: 2018
+  - "Cooley & Tukey, An algorithm for the machine calculation of complex Fourier series (1965)"
+  - "Ahmed, Natarajan & Rao, Discrete cosine transform (1974)"
+  - "Oppenheim & Schafer, Discrete-Time Signal Processing (2009)"
+  - "Gonzalez & Woods, Digital Image Processing (ch. 4) (2018)"
 verified: true
-updated: "2026-05-29"
-readingMinutes: 12
+readingTime: "12 min"
 ---
 
 import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
-import FourierFigure from '../../../../figures/image-processing/FourierFigure';
+import FourierFigure from '@figures/image-processing/FourierFigure';
 
 <Opening
-  chapter="Chapter 7"
+  eyebrow="Part 2 · Ch. 7"
   title="Frequency domain"
-  dek="Every image is a recipe of waves. Re-express it as a sum of sinusoids and a whole toolbox opens up — blurring, sharpening and compression all become the same move: keeping some frequencies and throwing the rest away."
-  readingMinutes={12}
+  promise="Every image is a recipe of waves. Re-express it as a sum of sinusoids and a whole toolbox opens up — blurring, sharpening and compression all become the same move: keeping some frequencies and throwing the rest away."
+  readingTime="12 min"
+  status="published"
+  verified={true}
 />
 
 <Spread id="fourier" label="2D Fourier transform & spectral filtering">
@@ -98,7 +91,11 @@ import FourierFigure from '../../../../figures/image-processing/FourierFigure';
   </Step>
 
   <Step state={{ mode: 'filter', imgKey: 'shapes', filter: 'high', radius: 10 }}>
-    <Predict prompt="If you invert the mask and keep only frequencies outside radius 10 (high-pass), what remains of the shapes image?">
+    <Predict
+      question="If you invert the mask and keep only frequencies outside radius 10 (high-pass), what remains of the shapes image?"
+      options={["Only sharp outlines and fine stripes", "A softer, blurred version of the shapes", "A uniform gray square"]}
+      answer="Only sharp outlines and fine stripes"
+    >
       Only the sharp boundaries and the fine striped patch survive — flat regions and the DC average brightness disappear, leaving outlines.
     </Predict>
 
@@ -120,9 +117,9 @@ import FourierFigure from '../../../../figures/image-processing/FourierFigure';
 
 <Sources
   items={[
-    { author: 'Cooley & Tukey', title: 'An algorithm for the machine calculation of complex Fourier series', year: 1965 },
-    { author: 'Ahmed, Natarajan & Rao', title: 'Discrete cosine transform', year: 1974 },
-    { author: 'Oppenheim & Schafer', title: 'Discrete-Time Signal Processing', year: 2009 },
-    { author: 'Gonzalez & Woods', title: 'Digital Image Processing (ch. 4)', year: 2018 },
+    { author: 'Cooley & Tukey', title: 'An algorithm for the machine calculation of complex Fourier series', year: '1965' },
+    { author: 'Ahmed, Natarajan & Rao', title: 'Discrete cosine transform', year: '1974' },
+    { author: 'Oppenheim & Schafer', title: 'Discrete-Time Signal Processing', year: '2009' },
+    { author: 'Gonzalez & Woods', title: 'Digital Image Processing (ch. 4)', year: '2018' },
   ]}
 />

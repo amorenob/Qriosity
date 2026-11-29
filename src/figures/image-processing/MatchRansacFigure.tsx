@@ -44,8 +44,8 @@ const DEFAULTS: MatchParams = {
   seed: 42,
 };
 
-export default function MatchRansacFigure() {
-  const { params, override, following, resume } = useSpreadStep<MatchParams>('match-ransac', DEFAULTS);
+export default function MatchRansacFigure({ spreadId = 'match-ransac' }: { spreadId?: string }) {
+  const { state: params, setState: override, following, refollow } = useSpreadStep<MatchParams>(spreadId, DEFAULTS);
   const tokens = readTokens();
 
   const all = useMemo(() => makeSyntheticMatches(2026, 24), []);
@@ -86,7 +86,7 @@ export default function MatchRansacFigure() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <Stage2D viewBox={`0 0 ${TOTAL_W} ${MATCH_PANEL_H}`} label="Keypoint matches and RANSAC consensus">
+      <Stage2D viewBox={`0 0 ${TOTAL_W} ${MATCH_PANEL_H}`} ariaLabel="Keypoint matches and RANSAC consensus">
         {[0, MATCH_PANEL_W + GAP].map((ox, k) => (
           <g key={k}>
             <rect
@@ -207,29 +207,16 @@ export default function MatchRansacFigure() {
         </button>
       </ControlsRow>
 
-      <div
-        style={{
-          background: 'var(--paper)',
-          border: '1px solid var(--line-soft)',
-          borderRadius: 'var(--rad)',
-          padding: '10px 12px',
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 14,
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-          <Readout label="Candidates" value={`${active.length} / ${all.length}`} />
-          <Readout label="Hidden true inliers" value={`${trueInliers}`} />
-          <Readout
-            label="RANSAC consensus"
-            value={ransac ? `${ransac.inliers.size} inliers (${ransac.iters} iters)` : 'not run yet'}
-            tone={ransac ? 'live' : 'default'}
-          />
-        </div>
-        <FollowPill following={following} onResume={resume} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+        <Readout
+          items={[
+            ['Candidates', `${active.length} / ${all.length}`],
+            ['True inliers', trueInliers],
+            ['RANSAC', ransac ? `${ransac.inliers.size} inliers` : 'not run'],
+          ]}
+          verdict={ransac ? { label: `${ransac.iters} iters`, kind: 'good' } : undefined}
+        />
+        {!following && <FollowPill onClick={refollow} />}
       </div>
     </div>
   );

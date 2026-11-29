@@ -13,34 +13,25 @@ status: published
 figures:
   - CannyFigure
 sources:
-  - author: Canny
-    title: A computational approach to edge detection
-    year: 1986
-  - author: Duda & Hart
-    title: Use of the Hough transformation to detect lines and curves in pictures
-    year: 1972
-  - author: Harris & Stephens
-    title: A combined corner and edge detector
-    year: 1988
-  - author: Shi & Tomasi
-    title: Good features to track
-    year: 1994
-  - author: Rosten & Drummond
-    title: Machine learning for high-speed corner detection (FAST)
-    year: 2006
+  - "Canny, A computational approach to edge detection (1986)"
+  - "Duda & Hart, Use of the Hough transformation to detect lines and curves in pictures (1972)"
+  - "Harris & Stephens, A combined corner and edge detector (1988)"
+  - "Shi & Tomasi, Good features to track (1994)"
+  - "Rosten & Drummond, Machine learning for high-speed corner detection (FAST) (2006)"
 verified: true
-updated: "2026-06-11"
-readingMinutes: 12
+readingTime: "12 min"
 ---
 
 import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
-import CannyFigure from '../../../../figures/image-processing/CannyFigure';
+import CannyFigure from '@figures/image-processing/CannyFigure';
 
 <Opening
-  chapter="Chapter 8"
+  eyebrow="Part 3 · Ch. 8"
   title="Edges, lines & corners"
-  dek='Most pixels in an image are redundant — a sketch artist needs only the contours. This chapter is classical vision&apos;s answer to "which pixels matter": find where intensity changes (edges), organize the changes into geometry (lines), and mark the spots you could find again (corners).'
-  readingMinutes={12}
+  promise='Most pixels in an image are redundant — a sketch artist needs only the contours. Find where intensity changes (edges), organize the changes into geometry (lines), and mark the spots you could find again (corners).'
+  readingTime="12 min"
+  status="published"
+  verified={true}
 />
 
 <Spread id="canny" label="The Canny edge pipeline">
@@ -91,7 +82,11 @@ import CannyFigure from '../../../../figures/image-processing/CannyFigure';
 
     Finally, keep faint segments *only* when they're attached to confident ones — so a contour that fades in the shadows still comes out whole.
 
-    <Predict prompt="What happens if you drop the low threshold while holding the high threshold steady — does noise flood back in?">
+    <Predict
+      question="What happens if you drop the low threshold while holding the high threshold steady — does noise flood back in?"
+      options={["No — only weak pixels linked to strong ridges are rescued", "Yes — isolated noise speckles flood the whole image", "Nothing changes until the high threshold moves"]}
+      answer="No — only weak pixels linked to strong ridges are rescued"
+    >
       No: faint edge pixels connected to strong ridges get rescued and heal broken contours, while isolated weak speckles remain rejected (dim orange) unless you also lower the high threshold.
     </Predict>
 
@@ -155,10 +150,10 @@ Here's a puzzle: stare at a long straight edge through a keyhole, and you can't 
 
 <Sources
   items={[
-    { author: 'Canny', title: 'A computational approach to edge detection', year: 1986 },
-    { author: 'Duda & Hart', title: 'Use of the Hough transformation to detect lines and curves in pictures', year: 1972 },
-    { author: 'Harris & Stephens', title: 'A combined corner and edge detector', year: 1988 },
-    { author: 'Shi & Tomasi', title: 'Good features to track', year: 1994 },
-    { author: 'Rosten & Drummond', title: 'Machine learning for high-speed corner detection (FAST)', year: 2006 },
+    { author: 'Canny', title: 'A computational approach to edge detection', year: '1986' },
+    { author: 'Duda & Hart', title: 'Use of the Hough transformation to detect lines and curves in pictures', year: '1972' },
+    { author: 'Harris & Stephens', title: 'A combined corner and edge detector', year: '1988' },
+    { author: 'Shi & Tomasi', title: 'Good features to track', year: '1994' },
+    { author: 'Rosten & Drummond', title: 'Machine learning for high-speed corner detection (FAST)', year: '2006' },
   ]}
 />

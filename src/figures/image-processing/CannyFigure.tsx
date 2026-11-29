@@ -134,8 +134,8 @@ function PixelCanvas({
   );
 }
 
-export default function CannyFigure() {
-  const { params, override, following, resume } = useSpreadStep<CannyParams>('canny', DEFAULTS);
+export default function CannyFigure({ spreadId = 'canny' }: { spreadId?: string }) {
+  const { state: params, setState: override, following, refollow } = useSpreadStep<CannyParams>(spreadId, DEFAULTS);
   const tokens = readTokens();
 
   const input = useMemo(() => makeCannyScene(CANNY_N), []);
@@ -255,7 +255,7 @@ export default function CannyFigure() {
               min={0.05}
               max={0.6}
               step={0.01}
-              format={(v) => `${Math.round(v * 100)}%`}
+              formatValue={(v) => `${Math.round(v * 100)}%`}
               onChange={(v) => override({ tHigh: v })}
             />
             <Slider
@@ -264,32 +264,26 @@ export default function CannyFigure() {
               min={0.01}
               max={0.4}
               step={0.01}
-              format={(v) => `${Math.round(v * 100)}%`}
+              formatValue={(v) => `${Math.round(v * 100)}%`}
               onChange={(v) => override({ tLow: v })}
             />
           </ControlsRow>
 
-          <div
-            style={{
-              background: 'var(--paper)',
-              border: '1px solid var(--line-soft)',
-              borderRadius: 'var(--rad)',
-              padding: '9px 11px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 5,
-            }}
-          >
-            <Readout label="Strong (≥ high)" value={`${counts.strong} px`} />
-            <Readout label="Weak, rescued by linking" value={`${counts.linked} px`} tone="live" />
-            <Readout label="Weak, rejected" value={`${counts.rejected} px`} tone="warn" />
-          </div>
+          <Readout
+            items={[
+              ['Strong (≥ high)', counts.strong, 'px'],
+              ['Weak rescued', counts.linked, 'px'],
+              ['Weak rejected', counts.rejected, 'px'],
+            ]}
+          />
         </div>
       </div>
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <FollowPill following={following} onResume={resume} />
-      </div>
+      {!following && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <FollowPill onClick={refollow} />
+        </div>
+      )}
     </div>
   );
 }
