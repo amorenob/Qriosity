@@ -131,3 +131,18 @@
   definition: "The original (now disputed) explanation for BatchNorm: each layer's input distribution keeps moving as earlier layers update."
 - term: γ and β
   definition: "Learned per-channel scale and shift applied after normalizing — so the network can undo the standardization where it hurts."
+
+- term: overfitting
+  definition: "Fitting the training set's noise and accidents instead of its pattern — train error falls while validation error rises."
+- term: underfitting
+  definition: "A model too rigid to capture even the real trend — both errors stay high."
+- term: bias–variance
+  definition: "The decomposition of expected error into systematic rigidity (bias) and sensitivity to the particular training sample (variance)."
+- term: dropout
+  definition: "Randomly muting units during training so the network trains as an implicit ensemble of thinned subnetworks."
+- term: stochastic depth
+  definition: "Randomly skipping entire residual blocks during training — dropout at the layer level; standard in modern ViT recipes."
+- term: early stopping
+  definition: "Halt training when validation error stops improving — capacity control via time rather than architecture."
+- term: double descent
+  definition: "Past the interpolation point, making the model even bigger can make validation error fall again — the modern second act after the classic U."

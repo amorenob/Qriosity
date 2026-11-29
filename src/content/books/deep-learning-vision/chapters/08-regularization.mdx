@@ -1,18 +1,147 @@
 ---
 title: Regularization & generalization
-part: 1
+part: 2
 order: 8
 summary: >-
-  Bias-variance tradeoff, weight decay, dropout as an implicit ensemble, early stopping, and double
-  descent.
+  Overfitting vs underfitting, the bias–variance U-curve, decoupled weight decay, dropout and
+  stochastic depth, early stopping, and modern double descent.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - BiasVarianceFit
-  - DropoutMask
-sources: []
-verified: false
+  - BiasVarianceFigure
+  - DropoutFigure
+sources:
+  - "Srivastava et al., Dropout: a simple way to prevent neural networks from overfitting (2014)"
+  - "Huang et al., Deep networks with stochastic depth (2016)"
+  - "Zhang et al., Understanding deep learning requires rethinking generalization (2017)"
+  - "Belkin et al., Reconciling modern machine-learning practice and the bias–variance trade-off (2019)"
+  - "Nakkiran et al., Deep double descent: where bigger models and more data hurt (2020)"
+verified: true
+readingTime: "11 min"
 ---
 
-Bias-variance tradeoff, weight decay, dropout as an implicit ensemble, early stopping, and double descent.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import BiasVarianceFigure from '@figures/deep-learning-vision/BiasVarianceFigure';
+import DropoutFigure from '@figures/deep-learning-vision/DropoutFigure';
+
+<Opening
+  eyebrow="Part 2 · Ch. 8"
+  title="Regularization & generalization"
+  promise="The training set is the question sheet, but the exam is new data. Explore why flexible models memorize noise and the toolbox of productive handicaps that force them to learn instead."
+  readingTime="11 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="bias-var">
+  <Step state={{ deg: 1 }}>
+    ## Memorizing vs learning
+
+    A student who memorizes the textbook's example problems aces the homework and fails the exam. Networks do exactly this: <Term>overfitting</Term> is acing the training set by memorizing its noise — the accidents of *this particular* sample — instead of the pattern that will repeat in new data. Its mirror image, <Term>underfitting</Term>, is the student who only skimmed: wrong on homework and exam alike.
+  </Step>
+
+  <Step state={{ deg: 3 }}>
+    ## The U-curve
+
+    Plot exam performance against capacity and you get machine learning's most famous curve. At degree 3, the fit follows the hidden sine trend without chasing every noisy wobble — both training and validation RMSE drop to the bottom of the U.
+
+    <Depth level="mechanics">
+      ### Bias–variance, decomposed
+
+      Expected error decomposes: $\mathbb{E}[\text{err}] = \text{bias}^2 + \text{variance} + \text{noise}$ (<Term>bias–variance</Term>). Bias is being systematically wrong (a line fit to a curve); variance is changing your answer when the training sample changes (a degree-9 polynomial re-fit to new noise looks completely different). Capacity moves you along the trade-off — the figure's two error curves are this equation, measured.
+    </Depth>
+  </Step>
+
+  <Step state={{ deg: 9 }}>
+    ### Overfitting on the right slope
+
+    Push the degree up to 9: training error keeps falling as the curve threads through individual noisy dots, while validation error shoots upward.
+
+    <Depth level="mechanics">
+      ### Weight decay
+
+      Add $\frac{\lambda}{2}\|\theta\|^2$ to the loss and the update becomes
+
+      $$\theta \leftarrow (1 - \eta\lambda)\,\theta - \eta \nabla L$$
+
+      — every step, weights shrink by a factor before the gradient speaks (<Term>weight decay</Term>). Bayesian reading: a Gaussian prior on weights (MAP). Functional reading: small weights ⇒ small Lipschitz constant ⇒ smoother functions that can't gyrate between datapoints. With Adam, use the *decoupled* version (AdamW) — $\lambda \approx 0.05$ for ViTs, $10^{-4}$ for classic CNNs with SGD.
+
+      <Callout kind="note" title="Diagnose before medicating">
+        Large train–val gap → variance problem: add regularization or data. Both errors high → bias problem: bigger model, longer training, better features — more dropout will only hurt. The two failure modes have opposite cures; the U-curve tells you which side you're on.
+      </Callout>
+    </Depth>
+
+    <Depth level="deep">
+      ### Double descent
+
+      The classic U-curve has a modern second act: keep growing the model past the point where it can memorize everything, and validation error often falls *again* (<Term>double descent</Term>). At the interpolation threshold — capacity just barely enough to fit every training point — the model is maximally strained: the few functions that thread all points exactly tend to be wild between them (the validation spike). Past it, in the overparameterized regime, many interpolating solutions exist, and SGD's implicit bias picks small-norm, smooth ones; test error descends again (Belkin et al. 2019; Nakkiran et al. 2020 showed the same curve in epochs and data, not just width).
+
+      ### Why big nets generalize anyway
+
+      Zhang et al. (2017) showed standard CNNs can perfectly fit ImageNet with *random labels* — so classical capacity measures (VC-dimension, Rademacher) can't explain why the same nets generalize on real labels. The working synthesis: generalization lives in the *fit between data structure and optimizer bias*, not in architecture-counting. SGD reaches flat, low-norm basins first; real labels are learnable by such basins, random labels only by sharp ones (fit later, forgotten faster).
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Real normal-equation polynomial fits (degrees 0–9) alongside train and validation RMSE curves.">
+    <BiasVarianceFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="dropout">
+  <Step state={{ p: 0.5, mode: 'train' }}>
+    ## Sabotage that helps
+
+    Deep learning's answer to overfitting is strange: keep the huge model, but make its life harder. <Term>Weight decay</Term> taxes large weights, biasing toward smoother functions. <Term>Dropout</Term> mutes random units every step, so no neuron can build its strategy around a specific partner — like a sports team practicing with random players benched, it's forced to develop redundant, robust plays. The punchline: training this way secretly trains an enormous *ensemble* of smaller networks at once.
+  </Step>
+
+  <Step state={{ p: 0.5, mode: 'eval' }}>
+    ### Inference: the ensemble average
+
+    Switch to **Inference** mode: every unit turns back on, approximating the geometric average of all $2^{16}$ thinned subnetworks in a single forward pass.
+
+    <Predict
+      question="With inverted dropout (p = 0.5) active during training, what happens to surviving hidden activations?"
+      options={["They are scaled up by 1/(1 − p) = 2× during training so inference needs no rescaling", "They are halved during training and doubled at inference", "Only weights on dropped nodes are updated"]}
+      answer="They are scaled up by 1/(1 − p) = 2× during training so inference needs no rescaling"
+    >
+      Dividing kept activations by `1 - p` at train time preserves expected activation magnitude, letting inference run the full network cleanly as identity.
+    </Predict>
+
+    <Depth level="mechanics">
+      ### Dropout & stochastic depth
+
+      Training: multiply activations by a $\operatorname{Bernoulli}(1 - p)$ mask (and divide by $1 - p$, "inverted dropout", so expectations match). Inference: identity. The ensemble view is exact for one layer and a good story for many: $2^n$ weight-sharing subnetworks averaged. <Term>Stochastic depth</Term> applies the same coin to entire residual blocks — at $p$ up to 0.5 for the deepest blocks, it regularizes *and* shortens expected training depth; it's in every modern ViT/ConvNeXt recipe. Where BatchNorm supplies its own noise, conv dropout mostly disappeared — regularizers stack until they collide.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Bernoulli dropout mask on a 4→8→8→3 MLP: toggle Training vs Inference, adjust drop rate p, and resample masks.">
+    <DropoutFigure client:visible />
+  </Figure>
+</Spread>
+
+## Knowing when to stop
+
+The cheapest regularizer is a clock. Networks tend to learn broad patterns early and noise late, so <Term term="early stopping">stopping when validation stops improving</Term> harvests the pattern and skips the memorization. Add data augmentation (next chapter) — the only regularizer that works by making the question sheet bigger — and you have the practical kit that ships in every training recipe.
+
+<Depth level="mechanics">
+  ### Early stopping & friends
+
+  <Term>Early stopping</Term> bounds how far $\theta$ travels from its init — for linear models provably equivalent to L2 regularization with $\lambda \propto 1/(\eta \cdot t)$. In practice: monitor validation, keep the best checkpoint, stop after $k$ stagnant epochs. Label smoothing and augmentation complete the standard kit; each targets a different failure (confidence, invariance) so they compose well.
+</Depth>
+
+<Remember>
+  Regularization shapes which solution an overparameterized network lands on: read the train–val gap to diagnose bias vs variance, then combine decoupled weight decay, dropout or stochastic depth, early stopping, and augmentation.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Srivastava et al.', title: 'Dropout: a simple way to prevent neural networks from overfitting', year: '2014' },
+    { author: 'Huang et al.', title: 'Deep networks with stochastic depth', year: '2016' },
+    { author: 'Zhang et al.', title: 'Understanding deep learning requires rethinking generalization', year: '2017' },
+    { author: 'Belkin et al.', title: 'Reconciling modern machine-learning practice and the bias–variance trade-off', year: '2019' },
+    { author: 'Nakkiran et al.', title: 'Deep double descent: where bigger models and more data hurt', year: '2020' },
+  ]}
+/>
