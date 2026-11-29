@@ -1,18 +1,143 @@
 ---
 title: Data augmentation
-part: 1
+part: 2
 order: 9
 summary: >-
-  Geometric and photometric transforms, Mixup and CutMix soft labels, RandAugment, and test-time
-  augmentation.
+  Synthesize label-preserving geometric and photometric variations, Mixup and CutMix soft labels,
+  RandAugment policies, and test-time augmentation.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - AugmentationDemo
-  - MixupCutmix
-sources: []
-verified: false
+  - AugmentationFigure
+  - MixupCutmixFigure
+sources:
+  - "Zhang et al., mixup: Beyond empirical risk minimization (2018)"
+  - "Yun et al., CutMix: regularization strategy to train strong classifiers (2019)"
+  - "Cubuk et al., AutoAugment: learning augmentation policies from data (2019)"
+  - "Cubuk et al., RandAugment: practical automated data augmentation (2020)"
+  - "Chen et al., A simple framework for contrastive learning (SimCLR) (2020)"
+verified: true
+readingTime: "10 min"
 ---
 
-Geometric and photometric transforms, Mixup and CutMix soft labels, RandAugment, and test-time augmentation.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import AugmentationFigure from '@figures/deep-learning-vision/AugmentationFigure';
+import MixupCutmixFigure from '@figures/deep-learning-vision/MixupCutmixFigure';
+
+<Opening
+  eyebrow="Part 2 · Ch. 9"
+  title="Data augmentation"
+  promise="The cheapest way to fight overfitting isn't a clever loss or a bigger model — it's to manufacture more data. Transform each training image in label-preserving ways so a finite dataset behaves like a far larger one."
+  readingTime="10 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="aug-demo">
+  <Step state={{ flip: true, crop: true, rotate: true, color: false, blur: false, noise: false }}>
+    ## A bigger dataset, for free
+
+    If a photo of a cat is still a cat when you flip it, crop it, dim the lights, or jiggle the colors, then you have a dozen training examples hiding inside one. <Term>Data augmentation</Term> is the discipline of generating those variants on the fly — for free, every epoch — so the network never sees exactly the same pixels twice.
+
+    <Depth level="mechanics">
+      ### The standard pipeline
+
+      A training pipeline is an ordered stack of random transforms, resampled independently per image per epoch. Roughly two families: **geometric** (flip, crop-and-resize, rotate, affine/perspective, elastic) and **photometric** (brightness, contrast, hue/saturation, grayscale, blur, Gaussian noise, JPEG artifacts).
+
+      The single most important one for classification is *random resized crop*: sample a random area (e.g. 8–100% of the image) and aspect ratio, then resize to the network's input size. It bundles scale, translation, and framing invariance into one operation — which is why it's in essentially every ImageNet recipe.
+    </Depth>
+  </Step>
+
+  <Step state={{ flip: true, crop: true, rotate: true, color: true, blur: false, noise: true }}>
+    ## Teaching invariance
+
+    Each transform encodes a belief about the world. Flip and crop say *"position and framing don't define the object"*; brightness and color jitter say *"lighting and the camera's white balance don't either"*; blur and noise say *"neither does a cheap sensor."* The model can't satisfy all those variations by memorizing crops, so it's pushed toward the underlying object — it learns the <Term>invariance</Term> you baked in. The catch: only augment in ways that truly preserve the label. Flipping a cat is fine; flipping a "6" into a "9", or mirroring a road sign, teaches a lie.
+
+    <Depth level="mechanics">
+      <Callout kind="note" title="Match the augmentation to the task">
+        Strong color jitter helps natural-image classification but can destroy a medical or remote-sensing signal where color *is* the label. Heavy rotation hurts text and digits. Augmentation encodes assumptions — only add the invariances your task actually has.
+      </Callout>
+    </Depth>
+
+    <Depth level="deep">
+      ### Augmentation as a prior
+
+      Formally, augmentation is a way of injecting a *prior*: it expands each training point into a distribution of transformed versions and asks the model to be invariant (or, for mixing, linear) across that distribution. Averaging the loss over a transform group is equivalent to a data-dependent regularizer (Chen et al. 2020 make the vicinal-risk argument precise for Mixup; Dao et al. 2019 cast augmentation as a kernel). It's also the engine of modern self-supervised learning: contrastive methods (SimCLR, MoCo) are *almost entirely* a question of which augmentations define "the same image" — strong crops + color jitter are what make the pretext task hard enough to teach useful features.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Toggle geometric and photometric augmentations on a synthetic scene and click Resample to draw fresh views.">
+    <AugmentationFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="mixup">
+  <Step state={{ mode: 'mixup', t: 0.4 }}>
+    ## Mixing whole images
+
+    A stranger family of tricks blends *two* images at once. <Term>Mixup</Term> averages their pixels; <Term>CutMix</Term> pastes a patch of one onto the other. The surprise is what happens to the label: it blends by exactly the same amount, so the target becomes a soft mixture like "60% cat, 40% dog." That alone makes the network humbler and its decision boundaries smoother.
+
+    <Depth level="mechanics">
+      ### Mixup & CutMix
+
+      Mixup draws $\lambda \sim \operatorname{Beta}(\alpha, \alpha)$ and forms a convex combination of both inputs *and* their one-hot labels:
+
+      $$\tilde{x} = \lambda x_i + (1 - \lambda) x_j, \qquad \tilde{y} = \lambda y_i + (1 - \lambda) y_j$$
+    </Depth>
+  </Step>
+
+  <Step state={{ mode: 'cutmix', t: 0.36 }}>
+    ### CutMix keeps local texture intact
+
+    CutMix pastes a rectangular patch from image B onto image A and sets the label weight to the pasted patch's area fraction — keeping locally crisp textures (no ghosting) while acting as strong regional dropout.
+
+    <Predict
+      question="Why does CutMix often outperform plain Mixup on object detection and localization tasks?"
+      options={["Every pixel comes cleanly from a real object with sharp local edges instead of ghostly overlays", "CutMix eliminates the need for bounding box labels", "CutMix always uses hard 1/0 labels"]}
+      answer="Every pixel comes cleanly from a real object with sharp local edges instead of ghostly overlays"
+    >
+      CutMix preserves natural local textures and sharp boundaries while forcing the network to recognize partially occluded objects, and pairs naturally with YOLO's <Term>Mosaic</Term>.
+    </Predict>
+
+    <Depth level="mechanics">
+      Both turn hard labels into soft ones, so they pair naturally with cross-entropy and overlap in spirit with label smoothing. <Term>Mosaic</Term> (YOLO) generalizes the idea to four images for detection.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Compare Mixup pixel blending and CutMix patch pasting with synchronized soft target labels.">
+    <MixupCutmixFigure client:visible />
+  </Figure>
+</Spread>
+
+<Depth level="mechanics">
+  ## RandAugment & policies
+
+  Hand-tuning a dozen transforms and their probabilities is fiddly. <Term>AutoAugment</Term> searched for good policies with RL — effective but enormously expensive. <Term>RandAugment</Term> collapsed that to two knobs: `N` (how many transforms to apply) and `M` (a single global magnitude), sampled uniformly from a fixed menu. It matches the searched policies at a fraction of the cost and is the modern default; TrivialAugment later showed even `N = 1` with a random magnitude is competitive.
+
+  ## Test-time augmentation
+
+  <Term>Test-time augmentation</Term> (TTA) runs several augmented copies of a test image through the model and averages the predictions — the classic being a center crop plus its horizontal flip. It's a small, reliable accuracy bump for the price of extra forward passes, useful for leaderboards and ensembling but rarely worth the latency in production.
+</Depth>
+
+<Depth level="deep">
+  ## What can go wrong
+
+  Augmentation interacts with everything else. It can fight BatchNorm statistics if the augmented distribution drifts too far from test data; it can *under*-regularize if too weak and *destroy* signal if too strong (the magnitude $M$ has a sweet spot, like any regularizer). Label preservation is the cardinal rule — RandAugment deliberately excludes transforms that flip class identity for a given dataset. And mixing methods assume class labels combine linearly, which is sensible for classification but needs care for detection/segmentation, where boxes and masks must be mixed consistently with the pixels.
+</Depth>
+
+<Remember>
+  Data augmentation manufactures label-preserving diversity on the fly to bake domain invariances directly into training; Mixup and CutMix extend the idea across image pairs with matching soft labels.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Zhang et al.', title: 'mixup: Beyond empirical risk minimization', year: '2018' },
+    { author: 'Yun et al.', title: 'CutMix: regularization strategy to train strong classifiers', year: '2019' },
+    { author: 'Cubuk et al.', title: 'AutoAugment: learning augmentation policies from data', year: '2019' },
+    { author: 'Cubuk et al.', title: 'RandAugment: practical automated data augmentation', year: '2020' },
+    { author: 'Chen et al.', title: 'A simple framework for contrastive learning (SimCLR)', year: '2020' },
+  ]}
+/>

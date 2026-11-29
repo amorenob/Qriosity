@@ -146,3 +146,20 @@
   definition: "Halt training when validation error stops improving — capacity control via time rather than architecture."
 - term: double descent
   definition: "Past the interpolation point, making the model even bigger can make validation error fall again — the modern second act after the classic U."
+
+- term: data augmentation
+  definition: "Synthesizing new, label-preserving training examples from existing ones — the cheapest, most universal regularizer."
+- term: invariance
+  definition: "A property the output should not change under — flipping, shifting, or recoloring a cat still shows a cat. Augmentation teaches the model which transformations to ignore."
+- term: mixup
+  definition: "Train on convex blends of two images and the matching blend of their labels; encourages linear behavior between classes and calibrates confidence."
+- term: cutmix
+  definition: "Paste a rectangular patch of one image onto another; the label is mixed by the patch's area fraction."
+- term: mosaic
+  definition: "Stitch four images into one (YOLO); multiplies context and small-object density per sample."
+- term: randaugment
+  definition: "Apply N random transforms at a single global magnitude M — a two-knob policy that removed the need for expensive learned search."
+- term: autoaugment
+  definition: "A reinforcement-learning search over augmentation policies; powerful but costly, later superseded in practice by RandAugment."
+- term: test-time augmentation
+  definition: "Average predictions over several augmented copies of a test image to squeeze out a little extra accuracy."
