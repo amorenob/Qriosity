@@ -119,28 +119,45 @@ const DEPTH_LABELS: Record<'intuition' | 'mechanics' | 'deep', string> = {
       window.__bookKitInit = true;
       window.__spreads = window.__spreads || {};
 
-      // ---- 1. Depth toggle bus ----
-      var initialDepth = document.documentElement.dataset.depth || 'intuition';
-      window.__depth = initialDepth;
+      // ---- 1. Depth toggle bus (with localStorage persistence) ----
+      var DEPTH_KEY = 'qriosity:depth';
+      var depthButtons = Array.prototype.slice.call(
+        document.querySelectorAll('[data-depth-btn]'),
+      );
+      var availableDepths = depthButtons
+        .map(function (b) { return b.getAttribute('data-depth-value'); })
+        .filter(Boolean);
 
-      function setDepth(nextDepth) {
+      function applyDepth(nextDepth, persist) {
         document.documentElement.dataset.depth = nextDepth;
         window.__depth = nextDepth;
-        document.querySelectorAll('[data-depth-btn]').forEach(function (btn) {
+        depthButtons.forEach(function (btn) {
           btn.setAttribute(
             'aria-pressed',
             btn.getAttribute('data-depth-value') === nextDepth ? 'true' : 'false',
           );
         });
+        if (persist) {
+          try {
+            window.localStorage.setItem(DEPTH_KEY, nextDepth);
+          } catch (_e) {}
+        }
         window.dispatchEvent(
           new CustomEvent('book:depth', { detail: { depth: nextDepth } }),
         );
       }
 
-      document.querySelectorAll('[data-depth-btn]').forEach(function (btn) {
+      // Sync toggle UI to the depth restored before first paint (fallback if chapter lacks that level)
+      var restored = window.__depth || document.documentElement.dataset.depth || 'intuition';
+      if (availableDepths.length > 0 && availableDepths.indexOf(restored) === -1) {
+        restored = availableDepths[availableDepths.length - 1] || 'intuition';
+      }
+      applyDepth(restored, false);
+
+      depthButtons.forEach(function (btn) {
         btn.addEventListener('click', function () {
           var val = btn.getAttribute('data-depth-value');
-          if (val) setDepth(val);
+          if (val) applyDepth(val, true);
         });
       });
 

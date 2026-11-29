@@ -124,7 +124,7 @@ Full spec in `docs/handbook/02-visual-style.md` and `03-motion.md`. Headline: te
 
 | Phase | Scope | Exit check |
 |---|---|---|
-| **P0 Repo** | `git init`, push to owner's GitHub, GitHub Actions: `npm ci && npm run build && npm test`, deploy to GitHub Pages; LICENSE; issue/PR templates | CI green on `main`; site live at Pages URL |
+| **P0 Repo** | `git init`, push to owner's GitHub, GitHub Actions: `npm ci && npm run build && npm test`, self-hosted static build (dist/ served by Caddy or nginx); domain TBD; LICENSE; issue/PR templates | CI green on `main` |
 | **P1 Kit** | `src/kit/` (5.3), motion + book-accent tokens, KaTeX, Vitest, `useSpreadStep`; port **one** chapter (`image-formation`) to the spread format as the reference chapter | reference chapter renders desktop/tablet/mobile + reduced-motion; build green |
 | **P2 IA** | books/chapters collections, library home (shelves), book cover/TOC page, dynamic chapter routes, redirects, new TopNav | every old URL redirects; every `planned` chapter shows on its book TOC |
 | **P3 Migrate CV** | move 20 shipped chapters + `syllabus/vision` into the 5 vision books (one PR per chapter, parallelisable) | all 20 chapters live under new routes, old article islands deleted |

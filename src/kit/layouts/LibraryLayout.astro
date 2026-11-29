@@ -32,6 +32,17 @@ const favicon =
     <meta name="description" content={description} />
     <link rel="icon" type="image/svg+xml" href={favicon} />
     <title>{title}</title>
+    <script is:inline>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem('qriosity:depth');
+          if (saved === 'intuition' || saved === 'mechanics' || saved === 'deep') {
+            document.documentElement.dataset.depth = saved;
+            window.__depth = saved;
+          }
+        } catch (_e) {}
+      })();
+    </script>
   </head>
   <body class="grain" data-book={book}>
     <div style="position: relative; z-index: 1;">
