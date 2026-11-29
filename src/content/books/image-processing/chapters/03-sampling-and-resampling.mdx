@@ -2,15 +2,137 @@
 title: Sampling, quantization & resampling
 part: 1
 order: 3
-summary: Nyquist frequency, aliasing and moiré, quantization, interpolation methods, and image pyramids.
-depths:
-  - intuition
-status: planned
-figures:
-  - AliasingDemo
-  - InterpolationCompare
-sources: []
+summary: Nyquist frequency, aliasing and moiré, quantization and dithering, interpolation kernels, and image pyramids.
+readingTime: 11 min
+depths: [intuition, mechanics, deep]
+status: published
+figures: [AliasingFigure, InterpolationFigure]
+sources:
+  - "Shannon, Communication in the presence of noise (1949)"
+  - "Burt & Adelson, The Laplacian pyramid as a compact image code (1983)"
+  - "Floyd & Steinberg, An adaptive algorithm for spatial greyscale (1976)"
+  - "Duchon, Lanczos filtering in one and two dimensions (1979)"
 verified: false
 ---
+import {
+  Opening,
+  Spread,
+  Step,
+  Figure,
+  Depth,
+  Term,
+  Callout,
+  Predict,
+  Remember,
+  Sources,
+} from '@kit/astro';
+import AliasingFigure from '@figures/image-processing/AliasingFigure';
+import InterpolationFigure from '@figures/image-processing/InterpolationFigure';
 
-Nyquist frequency, aliasing and moiré, quantization, interpolation methods, and image pyramids.
+<Opening
+  eyebrow="Part 1 · Ch. 3"
+  title="Sampling, quantization & resampling"
+  promise="See why under-sampling invents false moiré patterns, how pre-filtering stops them, and how nearest, bilinear, and bicubic kernels reconstruct pixels between samples."
+  readingTime="11 min"
+  status="published"
+/>
+
+<Spread id="aliasing" heading="When sampling lies" figureLabel="Fig. 3.1 — Aliasing and the Nyquist limit">
+  <Figure
+    slot="figure"
+    n="3.1"
+    caption="A radial chirp whose spatial frequency rises outward, sampled on an N×N grid with and without an anti-aliasing box pre-filter."
+    model="2D radial chirp f_max ≈ 52 cycles; 4×4 box pre-filter"
+  >
+    <AliasingFigure client:visible spread="aliasing" />
+  </Figure>
+
+  <Step id="sampling-two-axes" state={{ rate: 36, prefilter: false }}>
+    Turning a real scene into a digital photo means two separate roundings. First, <Term>sampling</Term>: you only measure light at a grid of points — the pixels. Second, <Term>quantization</Term>: at each point you round brightness to one of a fixed set of levels. Get either too coarse and the picture starts telling lies.
+
+    Look at the sampled chirp on the right at 36×36: because the outer rings pack finer detail than the pixel grid can keep up with, they fold back into ghostly low-frequency rings that are not in the original — <Term>aliasing</Term> and <Term>moiré</Term>.
+  </Step>
+
+  <Step id="nyquist-condition" state={{ rate: 112, prefilter: false }}>
+    Raise the sampling rate to 112×112 and the false rings vanish. The <Term>Nyquist</Term>–Shannon sampling theorem makes "too slow" exact: to capture a signal faithfully, you must sample faster than twice its highest frequency.
+
+    <Depth level="mechanics">
+      A signal whose highest frequency is $f_{\max}$ is recoverable only if the sampling rate $f_s$ satisfies:
+
+      $$ f_s > 2 \, f_{\max} $$
+
+      Sample any slower and frequencies above $f_s / 2$ (the Nyquist frequency) reflect downward and add onto lower frequencies — indistinguishable afterward. There is no un-aliasing in post.
+    </Depth>
+
+    <Depth level="deep">
+      In the frequency domain, sampling at rate $f_s$ replicates the signal's spectrum at every integer multiple of $f_s$. When the spectrum extends past $f_s / 2$, neighboring copies overlap — that spectral overlap *is* aliasing.
+    </Depth>
+  </Step>
+
+  <Step id="prefilter-fix" state={{ rate: 36, prefilter: true }}>
+    Drop back to 36×36, this time with the **Anti-alias pre-filter** turned on. The ghostly moiré rings disappear, replaced by calm mid-gray where the grid cannot resolve the finest lines.
+
+    The cure for aliasing is to blur away un-keepable detail *before* sampling. Camera optical low-pass filters and GPU mipmapping both apply this exact rule.
+
+    <Depth level="mechanics">
+      Quantizing to $L$ levels maps $x \in [0, 1]$ to $\operatorname{round}(x (L - 1)) / (L - 1)$. With few levels, smooth gradients break into bands; <Term>dithering</Term> (Floyd–Steinberg error diffusion or ordered Bayer matrices) pushes rounding error into neighboring pixels so the eye averages high-frequency dots back into smooth tones.
+    </Depth>
+  </Step>
+</Spread>
+
+<Spread id="interpolation" heading="Resampling and interpolation" figureLabel="Fig. 3.2 — Interpolation kernels">
+  <Figure
+    slot="figure"
+    n="3.2"
+    caption="A 12×12 synthetic icon upscaled ×12 with nearest-neighbor, bilinear, and Catmull-Rom bicubic interpolation."
+    model="1×1 box, 2×2 triangle, and 4×4 Catmull-Rom cubic reconstruction kernels"
+  >
+    <InterpolationFigure client:visible spread="interpolation" />
+  </Figure>
+
+  <Step id="interp-nearest" state={{ view: 'nearest' }}>
+    Resizing an image asks what color belongs *between* the pixels we measured. **Nearest-neighbor** copies the single closest pixel: fast and sharp-edged, yet diagonal lines dissolve into blocky stair-steps.
+  </Step>
+
+  <Step id="interp-compare" state={{ view: 'side' }}>
+    Compare all three methods side by side. **Bilinear** blends the 4 nearest pixels into smooth ramps, softening edges slightly; **bicubic** fits a cubic curve across 16 neighbors (4×4 taps), keeping edges crisper without blocky stairs.
+
+    <Callout kind="note" title="Downscaling needs a pre-filter too">
+      Shrinking an image is sampling at a coarser rate, so the Nyquist rule still holds. Dropping pixels naïvely aliases; good resamplers area-average or low-pass blur *before* decimating.
+    </Callout>
+
+    <Depth level="mechanics">
+      Resampling convolves discrete samples with a continuous reconstruction kernel: nearest uses a 1-tap box, bilinear a 2×2 triangle, bicubic a 4×4 cubic, and Lanczos a windowed sinc. Wider sinc-like kernels sharpen edges at the cost of slight ringing near high-contrast jumps.
+    </Depth>
+
+    <Depth level="deep">
+      The ideal brick-wall low-pass filter has spatial kernel $\operatorname{sinc}(x) = \sin(\pi x)/(\pi x)$, which has infinite support. Practical resamplers window it (Lanczos-$a$, typically $a = 2$ or $3$).
+
+      For multi-scale vision, an <Term>image pyramid</Term> builds a Gaussian stack $G_\ell = \operatorname{downsample}(\operatorname{blur}(G_{\ell-1}))$, while the Laplacian pyramid stores band-pass differences $L_\ell = G_\ell - \operatorname{up}(G_{\ell+1})$, allowing exact reconstruction by reversing the recurrence.
+    </Depth>
+  </Step>
+</Spread>
+
+<Predict
+  question="A texture contains fine stripes at 40 cycles per image width. What is the minimum sampling rate f_s needed to avoid aliasing?"
+  options={["20 samples/width", "40 samples/width", "More than 80 samples/width", "160 samples/width"]}
+  answer="More than 80 samples/width"
+>
+  By the Nyquist–Shannon sampling theorem ($f_s > 2 f_{\max}$), capturing 40 cycles requires strictly more than $2 \times 40 = 80$ samples per width. Any lower rate folds those stripes into false lower-frequency moiré patterns.
+</Predict>
+
+<Remember>
+- **Aliasing is irreversible after sampling.** Whenever $f_s \le 2 f_{\max}$, high frequencies fold down and impersonate low frequencies as moiré.
+- **Pre-filter before downsampling.** A low-pass blur removes un-representable detail before sampling so it cannot fold into false patterns.
+- **Dithering trades banding for fine grain.** Pushing quantization error to neighbors breaks visible contour bands into noise the eye smooths out.
+- **Resampling kernels trade sharpness, smoothness, and ringing.** Nearest copies 1 tap (blocky), bilinear blends 2×2 (smooth), bicubic fits 4×4 (crisper), and Lanczos approximates sinc.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Claude E. Shannon', title: 'Communication in the presence of noise', year: '1949', note: 'Proc. IRE 37(1)' },
+    { author: 'Peter J. Burt & Edward H. Adelson', title: 'The Laplacian pyramid as a compact image code', year: '1983', note: 'IEEE Trans. Communications' },
+    { author: 'Robert W. Floyd & Louis Steinberg', title: 'An adaptive algorithm for spatial greyscale', year: '1976', note: 'Proc. SID' },
+    { author: 'Claude E. Duchon', title: 'Lanczos filtering in one and two dimensions', year: '1979', note: 'J. Applied Meteorology' },
+  ]}
+/>

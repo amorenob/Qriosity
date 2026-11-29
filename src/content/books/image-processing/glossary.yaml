@@ -72,3 +72,17 @@
   definition: The standard color space of the web and most displays — defined RGB primaries plus an approximate 2.2 gamma transfer curve.
 - term: quantization
   definition: Rounding a continuous signal to a finite set of intensity levels — the lossy step that turns light into integers.
+- term: sampling
+  definition: Reading a continuous signal at a discrete grid of points to turn it into pixels.
+- term: nyquist
+  definition: The Nyquist limit — to capture a signal faithfully you must sample above twice its highest frequency (f_s > 2 f_max).
+- term: aliasing
+  definition: When under-sampling, high frequencies fold down and impersonate lower ones so false patterns appear.
+- term: moiré
+  definition: The interference pattern produced when a fine repeating texture is sampled too coarsely.
+- term: dithering
+  definition: Adding structured noise or diffusing rounding error before quantizing so the eye averages dots into extra apparent tones.
+- term: interpolation
+  definition: Estimating values between known samples — the core operation behind image resizing and warping.
+- term: image pyramid
+  definition: A stack of progressively blurred and downsampled copies of an image for multi-scale processing.
