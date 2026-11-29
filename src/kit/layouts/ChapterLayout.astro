@@ -1,0 +1,230 @@
+---
+/* ChapterLayout: book chapter page shell with header bar, depth toggle, prev/next
+   navigation, and the single inline spread-engine script (design doc §5.2). */
+import BookLayout from './BookLayout.astro';
+
+export interface ChapterNavLink {
+  href: string;
+  title: string;
+}
+
+interface Props {
+  book: string;
+  bookTitle: string;
+  bookHref?: string;
+  part?: string;
+  chapterNumber?: number | string;
+  title: string;
+  description?: string;
+  depths?: Array<'intuition' | 'mechanics' | 'deep'>;
+  initialDepth?: 'intuition' | 'mechanics' | 'deep';
+  prev?: ChapterNavLink;
+  next?: ChapterNavLink;
+}
+
+const {
+  book,
+  bookTitle,
+  bookHref = '/',
+  part,
+  chapterNumber,
+  title,
+  description,
+  depths = ['intuition', 'mechanics', 'deep'],
+  initialDepth = 'intuition',
+  prev,
+  next,
+} = Astro.props;
+
+const DEPTH_LABELS: Record<'intuition' | 'mechanics' | 'deep', string> = {
+  intuition: 'Intuition',
+  mechanics: 'Mechanics',
+  deep: 'Deep',
+};
+---
+<BookLayout
+  book={book}
+  bookTitle={bookTitle}
+  title={`${title} — ${bookTitle} · Qriosity`}
+  description={description}
+  initialDepth={initialDepth}
+>
+  <article class="kit-chapter" data-chapter-root>
+    <div class="kit-chapter-bar">
+      <nav class="kit-chapter-crumb" aria-label="Chapter breadcrumb">
+        <a href={bookHref}>{bookTitle}</a>
+        {part && (
+          <>
+            <span class="kit-crumb-sep" aria-hidden="true">·</span>
+            <span>{part}</span>
+          </>
+        )}
+        {chapterNumber !== undefined && (
+          <>
+            <span class="kit-crumb-sep" aria-hidden="true">·</span>
+            <span>Ch. {chapterNumber}</span>
+          </>
+        )}
+      </nav>
+
+      {depths.length > 1 && (
+        <div class="kit-depth-bar" role="group" aria-label="Reading depth">
+          <span class="kit-depth-label">Depth</span>
+          <div class="kit-depth-seg">
+            {depths.map((d) => (
+              <button
+                type="button"
+                class="kit-depth-btn"
+                data-depth-btn
+                data-depth-value={d}
+                aria-pressed={d === initialDepth ? 'true' : 'false'}
+              >
+                {DEPTH_LABELS[d]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+
+    <slot />
+
+    {(prev || next) && (
+      <nav class="kit-chapter-nav" aria-label="Chapter navigation">
+        {prev ? (
+          <a class="kit-chapter-nav-card" href={prev.href}>
+            <span class="kit-chapter-nav-dir">← Previous</span>
+            <span class="kit-chapter-nav-title">{prev.title}</span>
+          </a>
+        ) : (
+          <div />
+        )}
+        {next && (
+          <a
+            class="kit-chapter-nav-card"
+            href={next.href}
+            style="text-align: right; align-items: flex-end;"
+          >
+            <span class="kit-chapter-nav-dir">Next →</span>
+            <span class="kit-chapter-nav-title">{next.title}</span>
+          </a>
+        )}
+      </nav>
+    )}
+  </article>
+
+  <script is:inline>
+    (function initBookKitEngine() {
+      if (window.__bookKitInit) return;
+      window.__bookKitInit = true;
+      window.__spreads = window.__spreads || {};
+
+      // ---- 1. Depth toggle bus ----
+      var initialDepth = document.documentElement.dataset.depth || 'intuition';
+      window.__depth = initialDepth;
+
+      function setDepth(nextDepth) {
+        document.documentElement.dataset.depth = nextDepth;
+        window.__depth = nextDepth;
+        document.querySelectorAll('[data-depth-btn]').forEach(function (btn) {
+          btn.setAttribute(
+            'aria-pressed',
+            btn.getAttribute('data-depth-value') === nextDepth ? 'true' : 'false',
+          );
+        });
+        window.dispatchEvent(
+          new CustomEvent('book:depth', { detail: { depth: nextDepth } }),
+        );
+      }
+
+      document.querySelectorAll('[data-depth-btn]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var val = btn.getAttribute('data-depth-value');
+          if (val) setDepth(val);
+        });
+      });
+
+      // ---- 2. Mobile figure collapse toggle ----
+      document.querySelectorAll('[data-collapse-btn]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var box = btn.closest('.kit-spread-figure');
+          if (!box) return;
+          var nextCollapsed = box.getAttribute('data-collapsed') !== 'true';
+          box.setAttribute('data-collapsed', nextCollapsed ? 'true' : 'false');
+          btn.setAttribute('aria-expanded', nextCollapsed ? 'false' : 'true');
+          var icon = btn.querySelector('[data-collapse-icon]');
+          if (icon) icon.textContent = nextCollapsed ? '▴ Show figure' : '▾ Collapse';
+        });
+      });
+
+      // ---- 3. Spread / Step IntersectionObserver bus (~20% active band) ----
+      function parseState(el) {
+        var raw = el.getAttribute('data-state');
+        if (!raw) return {};
+        try {
+          return JSON.parse(raw);
+        } catch (_e) {
+          return {};
+        }
+      }
+
+      function spreadIdFor(stepEl) {
+        var explicit = stepEl.getAttribute('data-spread');
+        if (explicit) return explicit;
+        var parent = stepEl.closest('[data-spread]');
+        return parent ? parent.getAttribute('data-spread') : null;
+      }
+
+      function activateStep(stepEl, dispatch) {
+        var sid = spreadIdFor(stepEl);
+        var stepId = stepEl.getAttribute('data-step');
+        if (!sid || !stepId) return;
+
+        var current = window.__spreads[sid];
+        if (current && current.step === stepId && dispatch) return;
+
+        var spreadRoot = stepEl.closest('[data-spread]') || document;
+        spreadRoot.querySelectorAll('[data-step]').forEach(function (el) {
+          if (spreadIdFor(el) === sid) {
+            el.setAttribute('data-active', el === stepEl ? 'true' : 'false');
+          }
+        });
+
+        var state = parseState(stepEl);
+        window.__spreads[sid] = { step: stepId, state: state };
+        if (dispatch) {
+          window.dispatchEvent(
+            new CustomEvent('spread:step', {
+              detail: { spread: sid, step: stepId, state: state },
+            }),
+          );
+        }
+      }
+
+      // Seed each spread with its first step before scroll
+      document.querySelectorAll('[data-spread]').forEach(function (spreadEl) {
+        var first = spreadEl.querySelector('[data-step]');
+        if (first) activateStep(first, true);
+      });
+
+      var steps = Array.prototype.slice.call(document.querySelectorAll('[data-step]'));
+      if (steps.length > 0 && 'IntersectionObserver' in window) {
+        var isNarrow = window.innerWidth < 760;
+        var rootMargin = isNarrow ? '-48% 0px -32% 0px' : '-40% 0px -40% 0px';
+        var observer = new IntersectionObserver(
+          function (entries) {
+            for (var i = 0; i < entries.length; i++) {
+              if (entries[i].isIntersecting) {
+                activateStep(entries[i].target, true);
+              }
+            }
+          },
+          { rootMargin: rootMargin, threshold: 0 },
+        );
+        steps.forEach(function (el) {
+          observer.observe(el);
+        });
+      }
+    })();
+  </script>
+</BookLayout>

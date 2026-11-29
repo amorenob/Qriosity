@@ -1,0 +1,24 @@
+---
+/* Term: glossary hover/focus popover resolved at build time (05-writing.md). */
+import { lookupTerm } from './glossary';
+
+interface Props {
+  term?: string;
+  definition?: string;
+  glossary?: Record<string, string>;
+}
+const { term, definition, glossary } = Astro.props;
+const slotHtml = await Astro.slots.render('default');
+const plainText = slotHtml.replace(/<[^>]+>/g, '').trim();
+const key = (term ?? plainText).trim().toLowerCase();
+const resolvedDef = definition ?? lookupTerm(key, glossary);
+---
+<span class="kit-term" tabindex="0">
+  <Fragment set:html={slotHtml} />
+  {resolvedDef && (
+    <span class="kit-term-pop" role="tooltip">
+      <span class="kit-term-pop-head">{key}</span>
+      {resolvedDef}
+    </span>
+  )}
+</span>

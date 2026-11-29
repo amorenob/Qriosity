@@ -1,0 +1,11 @@
+---
+/* Remember: 3-5 concise bullet takeaways at the end of a chapter. */
+interface Props {
+  title?: string;
+}
+const { title = 'Remember' } = Astro.props;
+---
+<section class="kit-remember" aria-label={title}>
+  <h2 class="kit-remember-title">{title}</h2>
+  <slot />
+</section>

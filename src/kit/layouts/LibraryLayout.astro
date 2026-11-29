@@ -1,0 +1,58 @@
+---
+/* LibraryLayout: root HTML shell for Qriosity book-kit routes.
+   Sets <body data-book> for per-book accent tokens and <html data-depth> for depth layers.
+   Uses a lightweight responsive header so book spreads work down to 360px with zero overflow. */
+import '../../styles/global.css';
+import '../kit.css';
+import Mark from '../../components/layout/Mark.astro';
+import Footer from '../../components/layout/Footer.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  book?: string;
+  initialDepth?: 'intuition' | 'mechanics' | 'deep';
+}
+
+const {
+  title = 'Qriosity — Interactive Library',
+  description = 'A library of calm, precise, interactive books.',
+  book,
+  initialDepth = 'intuition',
+} = Astro.props;
+
+const favicon =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%234f46e5'/%3E%3Crect x='30' y='30' width='40' height='40' rx='9' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='9' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='50' cy='50' r='3' fill='%23fff'/%3E%3C/svg%3E";
+---
+<!DOCTYPE html>
+<html lang="en" data-depth={initialDepth}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={favicon} />
+    <title>{title}</title>
+  </head>
+  <body class="grain" data-book={book}>
+    <div style="position: relative; z-index: 1;">
+      <header class="kit-topbar sans">
+        <div class="kit-topbar-inner">
+          <a href="/" class="kit-brand">
+            <Mark />
+            <span class="kit-brand-name">Qriosity</span>
+            <span class="kit-brand-tag">preview</span>
+          </a>
+          <nav class="kit-topbar-nav" aria-label="Primary navigation">
+            <a href="/" class="kit-topbar-link">Library</a>
+            <a href="/foundations" class="kit-topbar-link">VisionLab</a>
+            <a href="/experiments" class="kit-topbar-link">Experiments</a>
+          </nav>
+        </div>
+      </header>
+      <main>
+        <slot />
+      </main>
+      <Footer />
+    </div>
+  </body>
+</html>

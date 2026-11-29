@@ -1,0 +1,31 @@
+---
+/* Spread: two-column layout — sticky figure on the left, steps on the right.
+   Mobile (<760px): sticky figure on top (44vh), collapsible to a 64px strip. */
+interface Props {
+  id: string;
+  heading?: string;
+  figureLabel?: string;
+}
+const { id, heading, figureLabel = 'Figure' } = Astro.props;
+---
+<section class="kit-spread" data-spread={id} id={`spread-${id}`}>
+  {heading && <h2 class="kit-spread-heading">{heading}</h2>}
+  <div class="kit-spread-grid">
+    <div class="kit-spread-figure" data-collapsed="false">
+      <button
+        type="button"
+        class="kit-spread-collapse"
+        data-collapse-btn
+        aria-expanded="true"
+        aria-label={`Toggle ${figureLabel} visibility`}
+      >
+        <span>{figureLabel}</span>
+        <span data-collapse-icon aria-hidden="true">▾ Collapse</span>
+      </button>
+      <slot name="figure" />
+    </div>
+    <div class="kit-spread-steps">
+      <slot />
+    </div>
+  </div>
+</section>

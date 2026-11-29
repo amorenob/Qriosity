@@ -1,0 +1,50 @@
+---
+/* Sources: textbooks, standards, and papers actually used to check the chapter. */
+export interface SourceEntry {
+  author?: string;
+  title: string;
+  year?: string;
+  note?: string;
+  url?: string;
+}
+
+interface Props {
+  title?: string;
+  items?: Array<string | SourceEntry>;
+}
+const { title = 'Sources', items = [] } = Astro.props;
+const hasSlot = Astro.slots.has('default');
+---
+<section class="kit-sources" aria-label={title}>
+  <h2 class="kit-sources-title">{title}</h2>
+  {items.length > 0 && (
+    <ul class="kit-sources-list">
+      {items.map((item) => {
+        if (typeof item === 'string') {
+          return <li class="kit-sources-item">{item}</li>;
+        }
+        return (
+          <li class="kit-sources-item">
+            {item.year && <span class="kit-sources-year">{item.year}</span>}
+            <span>
+              {item.author && <><strong>{item.author}.</strong> </>}
+              {item.url ? (
+                <a href={item.url} target="_blank" rel="noopener noreferrer" style="text-decoration: underline; text-underline-offset: 3px;">
+                  {item.title}
+                </a>
+              ) : (
+                item.title
+              )}
+              {item.note && <span style="color: var(--ink-soft);"> — {item.note}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+  {hasSlot && (
+    <div class="kit-prose">
+      <slot />
+    </div>
+  )}
+</section>

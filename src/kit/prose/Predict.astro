@@ -1,0 +1,20 @@
+---
+/* Astro wrapper for Predict: pre-renders MDX/KaTeX slot HTML at build time,
+   hydrating only the small interactive choice island. */
+import { Predict as PredictIsland } from './Predict';
+
+interface Props {
+  question: string;
+  options: string[];
+  answer: string;
+}
+const { question, options, answer } = Astro.props;
+const revealHtml = await Astro.slots.render('default');
+---
+<PredictIsland
+  client:visible
+  question={question}
+  options={options}
+  answer={answer}
+  revealHtml={revealHtml}
+/>

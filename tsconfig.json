@@ -4,6 +4,16 @@
   "exclude": ["dist", "cvexps"],
   "compilerOptions": {
     "jsx": "react-jsx",
-    "jsxImportSource": "react"
+    "jsxImportSource": "react",
+    "baseUrl": ".",
+    "paths": {
+      "@kit": ["src/kit/index.ts"],
+      "@kit/astro": ["src/kit/astro.ts"],
+      "@kit/motion": ["src/kit/motion/index.ts"],
+      "@kit/motion/*": ["src/kit/motion/*"],
+      "@kit/*": ["src/kit/*"],
+      "@lib/*": ["src/lib/*"],
+      "@figures/*": ["src/figures/*"]
+    }
   }
 }

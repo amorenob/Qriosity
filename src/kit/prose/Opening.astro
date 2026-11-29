@@ -1,0 +1,32 @@
+---
+/* Opening plate: chapter number, title, one-sentence promise, optional hero figure. */
+interface Props {
+  title?: string;
+  eyebrow?: string;
+  promise: string;
+  readingTime?: string;
+  status?: 'planned' | 'draft' | 'review' | 'published';
+  verified?: boolean;
+}
+const { title, eyebrow, promise, readingTime, status, verified = false } = Astro.props;
+const hasHero = Astro.slots.has('default');
+---
+<header class="kit-opening">
+  <div class="kit-opening-head">
+    {eyebrow && <div class="kit-opening-eyebrow">{eyebrow}</div>}
+    {title && <h1 class="kit-opening-title">{title}</h1>}
+    <p class="kit-opening-promise">{promise}</p>
+    {(readingTime || status || verified) && (
+      <div class="kit-opening-meta">
+        {readingTime && <span>{readingTime}</span>}
+        {status && <span class="kit-opening-badge">{status}</span>}
+        {verified && <span class="kit-opening-badge kit-opening-badge--verified">✓ verified</span>}
+      </div>
+    )}
+  </div>
+  {hasHero && (
+    <div class="kit-opening-hero">
+      <slot />
+    </div>
+  )}
+</header>

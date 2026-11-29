@@ -1,0 +1,28 @@
+---
+/* BookLayout: wraps LibraryLayout with a specific book id and accent scope. */
+import LibraryLayout from './LibraryLayout.astro';
+
+interface Props {
+  book: string;
+  bookTitle?: string;
+  title?: string;
+  description?: string;
+  initialDepth?: 'intuition' | 'mechanics' | 'deep';
+}
+
+const {
+  book,
+  bookTitle,
+  title = bookTitle ? `${bookTitle} — Qriosity` : 'Qriosity',
+  description,
+  initialDepth = 'intuition',
+} = Astro.props;
+---
+<LibraryLayout
+  title={title}
+  description={description}
+  book={book}
+  initialDepth={initialDepth}
+>
+  <slot />
+</LibraryLayout>

@@ -1,0 +1,11 @@
+---
+/* Margin: calm sidenote / marginalia block. */
+interface Props {
+  label?: string;
+}
+const { label } = Astro.props;
+---
+<aside class="kit-margin">
+  {label && <strong style="display:block; margin-bottom:2px; color:var(--ink);">{label}</strong>}
+  <slot />
+</aside>

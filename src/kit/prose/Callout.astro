@@ -1,0 +1,16 @@
+---
+/* Callout: note | live | model | warning */
+interface Props {
+  kind?: 'note' | 'live' | 'model' | 'warning';
+  title?: string;
+}
+const { kind = 'note', title } = Astro.props;
+const defaultTitle =
+  kind === 'live' ? 'Try it' : kind === 'model' ? 'Model note' : kind === 'warning' ? 'Watch out' : 'Note';
+---
+<aside class={`kit-callout kit-callout--${kind}`}>
+  <div class="kit-callout-title">{title ?? defaultTitle}</div>
+  <div class="kit-callout-body">
+    <slot />
+  </div>
+</aside>

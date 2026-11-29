@@ -1,0 +1,15 @@
+---
+/* Disclaimer: educational notice for engineering books (05-writing.md). */
+interface Props {
+  kind?: 'engineering' | 'general';
+}
+const { kind = 'engineering' } = Astro.props;
+const copy =
+  kind === 'engineering'
+    ? 'Educational model only — not a substitute for design standards, classification rules, or certified engineering analysis.'
+    : 'Educational material for conceptual understanding.';
+---
+<aside class="kit-callout kit-callout--model" role="note">
+  <div class="kit-callout-title">Educational notice</div>
+  <div class="kit-callout-body">{copy}</div>
+</aside>

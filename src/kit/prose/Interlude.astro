@@ -1,0 +1,13 @@
+---
+/* Interlude: optional full-width text section without a figure (01-book-anatomy.md). */
+interface Props {
+  heading?: string;
+}
+const { heading } = Astro.props;
+---
+<section class="kit-interlude">
+  {heading && <h2 class="kit-spread-heading">{heading}</h2>}
+  <div class="kit-prose">
+    <slot />
+  </div>
+</section>

@@ -1,0 +1,17 @@
+---
+/* Figure frame: wraps a figure island + technical caption (02-visual-style.md §2, §3). */
+interface Props {
+  n?: string;
+  caption: string;
+  model?: string;
+}
+const { n, caption, model } = Astro.props;
+---
+<figure class="kit-figure">
+  <slot />
+  <figcaption class="kit-figcaption">
+    {n && <><strong class="kit-figcaption-num">Fig. {n}</strong> — </>}
+    {caption}
+    {model && <span class="kit-figcaption-model">({model})</span>}
+  </figcaption>
+</figure>

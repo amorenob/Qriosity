@@ -7,6 +7,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
 
 /* Register font families so `font-serif` / `font-sans` / `font-mono` utilities resolve. */
 @theme {
@@ -30,8 +31,31 @@
   --accent:     #4f46e5;   /* iris */
   --accent-ink: #3d34d4;
   --accent-wash:#eeedfc;
-  --live:       #0d9488;   /* teal — "interactive / live" */
+  --live:       #0d9488;   /* teal — reserved: anything the reader can touch */
   --live-wash:  #e3f4f1;
+
+  /* semantic figure colours (docs/handbook/02-visual-style.md §1) */
+  --sig-pos:       #c2410c;
+  --sig-pos-wash:  #fff1eb;
+  --sig-neg:       #1d4ed8;
+  --sig-neg-wash:  #eff6ff;
+  --sig-good:      #15803d;
+  --sig-good-wash: #ecfdf3;
+  --sig-bad:       #b91c1c;
+  --sig-bad-wash:  #fef2f2;
+  --water:         #dbe7f3;
+  --water-stroke:  #5b7fa6;
+  --air:           #eef3f8;
+  --light:         #f59e0b;
+
+  /* motion tokens (docs/handbook/03-motion.md §2) */
+  --dur-1:      120ms;
+  --dur-2:      240ms;
+  --dur-3:      420ms;
+  --dur-4:      700ms;
+  --ease-out:   cubic-bezier(.2,.7,.3,1);
+  --ease-inout: cubic-bezier(.6,0,.3,1);
+  --ease-in:    cubic-bezier(.5,0,.9,.4);
 
   /* type */
   --serif: 'Newsreader', Georgia, 'Times New Roman', serif;
@@ -122,4 +146,26 @@ button { font-family: var(--sans); }
   position: fixed; inset: 0; z-index: 0; pointer-events: none;
   opacity: .025;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ============================================================
+   Per-book accent overrides (<body data-book="...">)
+   Contrast >= 4.5:1 on --paper; teal (--live) is never a book accent.
+   ============================================================ */
+body[data-book="optics-cameras"]       { --accent: #a16207; --accent-ink: #854d0e; --accent-wash: #fbf4e4; }
+body[data-book="image-processing"]     { --accent: #4f46e5; --accent-ink: #3d34d4; --accent-wash: #eeedfc; }
+body[data-book="deep-learning-vision"] { --accent: #7e22ce; --accent-ink: #6b21a8; --accent-wash: #f4ecfc; }
+body[data-book="geometry-motion"]      { --accent: #be123c; --accent-ink: #9f1239; --accent-wash: #fcedf1; }
+body[data-book="vision-practice"]      { --accent: #475569; --accent-ink: #334155; --accent-wash: #eef1f5; }
+body[data-book="naval-architecture"]   { --accent: #1e3a8a; --accent-ink: #172c6b; --accent-wash: #ebf0f9; }
+body[data-book="flight"]               { --accent: #0369a1; --accent-ink: #075985; --accent-wash: #e9f4fb; }
+body[data-book="chess-endgames"]       { --accent: #78350f; --accent-ink: #5c280b; --accent-wash: #f6efe9; }
+body[data-book="chess-openings"]       { --accent: #9a3412; --accent-ink: #7c2d12; --accent-wash: #faeee9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }

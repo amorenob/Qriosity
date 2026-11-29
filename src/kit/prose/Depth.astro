@@ -1,0 +1,12 @@
+---
+/* Depth: reveals mechanics or deep prose according to html[data-depth]. */
+interface Props {
+  level: 'mechanics' | 'deep';
+}
+const { level } = Astro.props;
+const label = level === 'mechanics' ? 'Mechanics' : 'Deep dive';
+---
+<div class="kit-depth-block" data-depth-block={level}>
+  <span class="kit-depth-tag">{label}</span>
+  <slot />
+</div>
