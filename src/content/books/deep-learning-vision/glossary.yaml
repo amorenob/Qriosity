@@ -114,3 +114,20 @@
   definition: "Pull an anchor toward a positive and push it from a negative until a margin separates them — geometry as supervision."
 - term: infonce
   definition: "Contrastive softmax over one positive and many negatives; the engine of CLIP and SimCLR."
+
+- term: normalization
+  definition: "Standardizing activations (subtract a mean, divide by a deviation) somewhere inside the network, every forward pass."
+- term: batchnorm
+  definition: "Normalize each channel over the whole batch and all positions; the 2015 technique that made deep nets dramatically easier to train."
+- term: layernorm
+  definition: "Normalize each sample over its own channels/features — batch-independent, the transformer default."
+- term: groupnorm
+  definition: "Normalize within groups of channels per sample; batch-independent BatchNorm substitute for small-batch vision tasks."
+- term: running statistics
+  definition: "Exponential averages of batch means/variances collected during training, frozen and reused at inference."
+- term: train/eval mode
+  definition: 'BatchNorm behaves differently in training (batch stats) vs evaluation (running stats) — the classic source of "works in train, fails in eval" bugs.'
+- term: internal covariate shift
+  definition: "The original (now disputed) explanation for BatchNorm: each layer's input distribution keeps moving as earlier layers update."
+- term: γ and β
+  definition: "Learned per-channel scale and shift applied after normalizing — so the network can undo the standardization where it hurts."

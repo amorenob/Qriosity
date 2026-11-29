@@ -1,17 +1,127 @@
 ---
 title: Normalization
-part: 1
+part: 2
 order: 7
 summary: >-
-  Batch, Layer, Instance, and Group Normalization — which tensor axes each pools, train vs eval
-  stats, and small-batch behavior.
+  BatchNorm, LayerNorm, InstanceNorm, and GroupNorm are one formula with one choice: which axes of
+  the (N, C, H, W) tensor supply μ and σ.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - NormAxes
-sources: []
-verified: false
+  - NormAxesFigure
+sources:
+  - "Ioffe & Szegedy, Batch normalization: accelerating deep network training (2015)"
+  - "Ba, Kiros & Hinton, Layer normalization (2016)"
+  - "Wu & He, Group normalization (2018)"
+  - "Santurkar et al., How does batch normalization help optimization? (2018)"
+  - "Brock et al., High-performance large-scale image recognition without normalization (NFNets) (2021)"
+verified: true
+readingTime: "10 min"
 ---
 
-Batch, Layer, Instance, and Group Normalization — which tensor axes each pools, train vs eval stats, and small-batch behavior.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import NormAxesFigure from '@figures/deep-learning-vision/NormAxesFigure';
+
+<Opening
+  eyebrow="Part 2 · Ch. 7"
+  title="Normalization"
+  promise="Batch, Layer, Instance, Group — four names that sound like a taxonomy exam are actually one operation with one question attached: which slice of the activation tensor do you average over? Answer that, and every trade-off follows."
+  readingTime="10 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="norm-axes">
+  <Step state={{ norm: 'batch', an: 1, ac: 2 }}>
+    ## Keeping signals in range
+
+    Deep networks are assembly lines where every station's output feeds the next station's input — and during training, every station keeps changing. Signals drift: one layer's outputs grow hot, the next layer's activations saturate, gradients misbehave. <Term>Normalization</Term> inserts thermostats: at chosen points, re-center and re-scale the signal so each layer always receives inputs in a familiar range, no matter what the layers before it just did.
+
+    ### One formula, four slices
+
+    Every normalization layer computes the same thing — subtract a mean, divide by a standard deviation, then let learned knobs (<Term term="γ and β">γ and β</Term>) re-scale and re-shift. The only design decision is *which values get averaged together* to make that mean.
+
+    <Depth level="mechanics">
+      ### The shared formula
+
+      Over its chosen slice, a norm layer computes $\mu$ and $\sigma^2$, then:
+
+      $$\hat{y} = \gamma \cdot \frac{x - \mu}{\sqrt{\sigma^2 + \varepsilon}} + \beta$$
+
+      The learned per-channel $\gamma, \beta$ matter: normalization alone would forbid the network from ever having a large-mean or high-variance representation; $\gamma$ and $\beta$ return that freedom while keeping the *optimization* benefits of standardized intermediate signals. In code, the four norms differ in one line — the axes passed to `mean()` / `var()`.
+    </Depth>
+  </Step>
+
+  <Step state={{ norm: 'layer', an: 1, ac: 2 }}>
+    ### The batch catch
+
+    <Term term="batchnorm">BatchNorm</Term>'s slice crosses *samples*: your image's activations get standardized using statistics from whoever else shares the batch. With 256 images that's a stable average; with 2 (common in detection and segmentation, where images are huge) it's noise — and at inference there's no batch at all, so BN must carry frozen <Term term="running statistics">running averages</Term> from training.
+
+    <Term term="layernorm">LayerNorm</Term> flips the slice to stay inside a single sample across all its channels — no batch dependence, no train/eval gap, which is why transformers default to it.
+  </Step>
+
+  <Step state={{ norm: 'group', an: 1, ac: 2 }}>
+    ### GroupNorm & InstanceNorm
+
+    <Term term="groupnorm">GroupNorm</Term> splits one sample's channels into groups, interpolating smoothly between LayerNorm and InstanceNorm while staying completely batch-independent.
+
+    <Predict
+      question="You're training an object detector with huge 1333×800 images so only 2 images fit per GPU. Why does GroupNorm beat plain BatchNorm here?"
+      options={["BatchNorm's batch-of-2 mean and variance are too noisy, while GroupNorm pools within each image", "GroupNorm uses fewer floating-point operations", "BatchNorm cannot run on high-resolution images"]}
+      answer="BatchNorm's batch-of-2 mean and variance are too noisy, while GroupNorm pools within each image"
+    >
+      BatchNorm's statistic variance scales like $1/N$; at $N = 2$ the estimates swing wildly from step to step, whereas GroupNorm's per-sample groups are completely unaffected by batch size.
+    </Predict>
+
+    <Callout kind="live" title="See the slices">
+      Click any tile in the figure and switch between all four norms — the highlighted region is the exact set of values pooled into that tile's $\mu$ and $\sigma$.
+    </Callout>
+
+    <Depth level="mechanics">
+      ### Choosing the slice
+
+      <Term term="batchnorm">BatchNorm</Term>: pool `(N, H, W)` per channel — strongest statistics, batch-coupled. <Term term="layernorm">LayerNorm</Term>: pool `(C, H, W)` per sample — batch-proof, the transformer default (per token, pooling the embedding dimension). InstanceNorm: pool `(H, W)` per sample *and* channel — erases per-image contrast/style, hence style transfer and AdaIN. <Term term="groupnorm">GroupNorm</Term>: pool `(C/G, H, W)` — Wu & He's interpolation that holds accuracy from batch 32 down to batch 1.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Interactive (N, C, H, W) tensor: click any tile and switch between Batch, Layer, Instance, and Group normalization.">
+    <NormAxesFigure client:visible />
+  </Figure>
+</Spread>
+
+<Depth level="mechanics">
+  ## Train vs eval
+
+  During training BN normalizes with the *current batch's* $\mu, \sigma$ and updates running averages $\mu_{\text{run}} \leftarrow (1 - m)\mu_{\text{run}} + m \mu_{\text{batch}}$; at eval it uses the frozen running averages — a genuinely different function (<Term>train/eval mode</Term>). Forgetting `model.eval()` (or fine-tuning with BN layers unfrozen on a tiny dataset, corrupting the running stats) remains one of the most common bugs in applied vision. None of this applies to Layer/Instance/Group norm — same computation in both modes.
+
+  <Callout kind="note" title="The small-batch problem, quantified">
+    BN's $\mu_{\text{batch}}$ is an estimate whose variance scales like $1/N$. Below $N \approx 8$ the noise becomes regularization-by-accident at best and divergence at worst; GroupNorm's per-sample statistics don't care. That's the entire reason detection frameworks default to GN or to "SyncBN" (pool statistics across GPUs to recover an effective large $N$).
+  </Callout>
+</Depth>
+
+<Depth level="deep">
+  ## Why BN actually helps
+
+  BatchNorm arrived with a theory — reducing <Term>internal covariate shift</Term> — that probably isn't why it works. Santurkar et al. (2018) showed BN helps even when covariate shift is deliberately re-injected; their measurements point instead to a *smoother optimization landscape* — more predictable gradients tolerating larger learning rates. Complementary results: BN makes the network invariant to weight-scale (decoupling weight norm from direction, interacting oddly with weight decay), acts as a mild regularizer through batch-statistics noise (part of why BN models sometimes drop accuracy when batch grows), and biases residual networks toward identity at init, taming early training. The honest summary: BN is several entangled effects, and "covariate shift" was a name, not a mechanism.
+
+  ## Norm placement & norm-free nets
+
+  Where the norm sits matters as much as which: post-norm transformers (norm after the residual add) train unstably at depth; pre-norm (norm inside the branch) keeps the residual path clean and is now standard — echoing ResNet v2's "identity mappings" finding for CNNs. RMSNorm drops the mean-centering and just divides by the RMS — cheaper, and the default in modern LLMs. And norm-free research (Fixup, SkipInit, NFNets with adaptive gradient clipping) demonstrates normalization is a *sufficient* tool for trainability, not a necessary one — careful init and clipping can substitute, at the cost of fragility. For vision practice the decision tree stays short: CNN + big batches → BN; small batches → GN; transformer → pre-norm LN (or RMSNorm).
+</Depth>
+
+<Remember>
+  All four normalization layers compute $\gamma(x - \mu)/\sigma + \beta$ and differ only by which axes of $(N, C, H, W)$ they average: BatchNorm crosses samples (strong stats, small-batch fragile), while Layer, Instance, and GroupNorm stay inside a single sample.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Ioffe & Szegedy', title: 'Batch normalization: accelerating deep network training', year: '2015' },
+    { author: 'Ba, Kiros & Hinton', title: 'Layer normalization', year: '2016' },
+    { author: 'Wu & He', title: 'Group normalization', year: '2018' },
+    { author: 'Santurkar et al.', title: 'How does batch normalization help optimization?', year: '2018' },
+    { author: 'Brock et al.', title: 'High-performance large-scale image recognition without normalization (NFNets)', year: '2021' },
+  ]}
+/>
