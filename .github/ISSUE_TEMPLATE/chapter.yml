@@ -1,0 +1,36 @@
+name: Chapter
+description: Track a syllabus chapter from open to published
+title: "[<book>] Ch.<n> <title>"
+labels: ["type:chapter", "status:open"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read `AGENTS.md` and `docs/handbook/06-workflow.md` before claiming.
+        To claim: comment `claiming`, self-assign, and swap `status:open` → `status:claimed`.
+  - type: input
+    id: book
+    attributes:
+      label: Book id
+      placeholder: optics-cameras
+    validations:
+      required: true
+  - type: input
+    id: syllabus
+    attributes:
+      label: Syllabus entry
+      placeholder: syllabus/optics-cameras.md — Ch. 3
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope & figures (shows · manipulate · aha)
+      placeholder: Copy the chapter's syllabus bullets and figure specs here.
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Canonical sources
+      placeholder: Textbook chapters, standards, or papers to verify against.
