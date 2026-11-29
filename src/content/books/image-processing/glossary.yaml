@@ -54,3 +54,21 @@
   definition: >-
     The paraxial relation 1/z₀ + 1/zᵢ = 1/f linking object distance z₀, image distance zᵢ, and focal
     length f.
+- term: pixel
+  definition: A picture element — one sampled cell of the image grid, storing an intensity (grayscale) or a triple of channel values (color).
+- term: channel
+  definition: One plane of an image holding a single component, e.g. the red, green or blue intensity at every pixel.
+- term: bit depth
+  definition: The number of bits used per channel per pixel. 8-bit gives 256 levels (0–255); 16-bit gives 65,536.
+- term: dynamic range
+  definition: The ratio between the brightest and darkest representable values — how much tonal latitude the format holds.
+- term: grayscale
+  definition: A single-channel image of luminance only, with no color information.
+- term: luminance
+  definition: Perceived brightness — a weighted sum of R, G, B that matches the eye's sensitivity (green weighted heaviest).
+- term: gamma
+  definition: A nonlinear transfer curve, value^(1/γ), used to encode and decode intensity so bits track perceived brightness.
+- term: srgb
+  definition: The standard color space of the web and most displays — defined RGB primaries plus an approximate 2.2 gamma transfer curve.
+- term: quantization
+  definition: Rounding a continuous signal to a finite set of intensity levels — the lossy step that turns light into integers.

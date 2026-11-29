@@ -3,14 +3,146 @@ title: What is a digital image
 part: 1
 order: 1
 summary: Pixels as a 2D grid of numbers, RGB channels, bit depth, color spaces, and gamma encoding.
-depths:
-  - intuition
-status: planned
-figures:
-  - PixelInspector
-  - ChannelSplitter
-sources: []
+readingTime: 9 min
+depths: [intuition, mechanics, deep]
+status: published
+figures: [PixelInspectorFigure, ChannelSplitterFigure]
+sources:
+  - "Gonzalez & Woods, Digital Image Processing (4th ed., 2018), ch. 2"
+  - "Szeliski, Computer Vision: Algorithms and Applications (2nd ed., 2022), ch. 2"
+  - "IEC 61966-2-1, sRGB default RGB colour space (1999)"
+  - "CIE 15, Colorimetry — CIELAB & color difference (2004)"
 verified: false
 ---
+import {
+  Opening,
+  Spread,
+  Step,
+  Figure,
+  Depth,
+  Term,
+  Callout,
+  Predict,
+  Remember,
+  Sources,
+} from '@kit/astro';
+import PixelInspectorFigure from '@figures/image-processing/PixelInspectorFigure';
+import ChannelSplitterFigure from '@figures/image-processing/ChannelSplitterFigure';
 
-Pixels as a 2D grid of numbers, RGB channels, bit depth, color spaces, and gamma encoding.
+<Opening
+  eyebrow="Part 1 · Ch. 1"
+  title="What is a digital image"
+  promise="Strip away the picture and inspect the raw grid of numbers behind every pixel — intensity, RGB channels, bit depth, color spaces, and gamma."
+  readingTime="9 min"
+  status="published"
+/>
+
+<Spread id="pixels" heading="The grid of numbers" figureLabel="Fig. 1.1 — Pixel inspector">
+  <Figure
+    slot="figure"
+    n="1.1"
+    caption="A 64×48 synthetic landscape with a live magnifying loupe showing each pixel's raw integer values."
+    model="8-bit unsigned integers (0–255) per channel; Rec. 601 luminance weights"
+  >
+    <PixelInspectorFigure client:visible spread="pixels" />
+  </Figure>
+
+  <Step id="grid" state={{ gray: false, bits: 8, gx: 46, gy: 14, zoom: 3 }}>
+    Zoom far enough into any photo and the scene dissolves into tiny squares of flat color. Each square is a <Term>pixel</Term>, and behind every pixel is just a number — how bright that spot is. A digital image is nothing more than a grid of those numbers, laid out in rows and columns.
+
+    Hover the scene on the right to move the magnifying loupe across the raw grid: every cell is labeled with its value.
+
+    <Depth level="mechanics">
+      Formally, an image is a sampled 2-D function. The continuous scene $I(x, y)$ is measured on a discrete grid of $H \times W$ pixels, and each sample is rounded by <Term>quantization</Term> to an integer:
+
+      $$ I: [0, H) \times [0, W) \to \{0, 1, \dots, 2^b - 1\} \quad \text{per channel} $$
+    </Depth>
+  </Step>
+
+  <Step id="grayscale" state={{ gray: true, bits: 8, gx: 46, gy: 14, zoom: 3 }}>
+    Flip the inspector to <Term>grayscale</Term> and every pixel collapses to a single number from 0 (black) to 255 (white). Gray is not an equal average of red, green, and blue: green counts most because human eyes are most sensitive to green wavelengths.
+
+    <Depth level="mechanics">
+      A color image is a tensor of shape $(H, W, 3)$ — three <Term>channel</Term> planes, R, G, and B. Collapsing to grayscale uses the Rec. 601 <Term>luminance</Term> weights:
+
+      $$ Y = 0.299\,R + 0.587\,G + 0.114\,B $$
+    </Depth>
+  </Step>
+
+  <Step id="bitdepth" state={{ gray: false, bits: 3, gx: 22, gy: 12, zoom: 3 }}>
+    Those numbers cannot go on forever. Most images give each color 256 steps — that is 8 bits of <Term>bit depth</Term>. Look at the sky now that we lowered the figure to 3 bits (only 8 levels): cramming a smooth gradient into too few steps produces *banding*, sharp stripes where the sky should fade smoothly. More bits buy a wider <Term>dynamic range</Term>, the gap between deepest shadow and brightest highlight.
+
+    <Depth level="mechanics">
+      Bit depth $b$ fixes the number of levels at $2^b$: 8-bit gives 256 levels, 10-bit gives 1,024, and 16-bit gives 65,536. HDR pipelines store `float32` linear radiance and tone-map down only at display time.
+    </Depth>
+
+    <Depth level="deep">
+      The pixel values you read from standard files are almost never linear in light. <Term>sRGB</Term> encodes intensity with a <Term>gamma</Term> curve close to $V_{\text{enc}} = V_{\text{lin}}^{1/2.2}$ — perceptually efficient coding that spends limited 8-bit codes where human eyes see shadow steps best. Decoding back to linear light (for $V_{\text{enc}} > 0.04045$) uses:
+
+      $$ V_{\text{lin}} = \left(\frac{V_{\text{enc}} + 0.055}{1.055}\right)^{2.4} $$
+
+      Convolution, downsampling, and alpha compositing are linear operations and produce overly dark mid-tones if applied directly to sRGB-encoded bytes without decoding first.
+    </Depth>
+  </Step>
+</Spread>
+
+<Spread id="channels" heading="Color is three grids stacked" figureLabel="Fig. 1.2 — RGB channel splitter">
+  <Figure
+    slot="figure"
+    n="1.2"
+    caption="The same landscape decomposed into Red, Green, and Blue planes. Click any plane or toggle below to watch how colors recombine."
+    model="additive RGB primaries"
+  >
+    <ChannelSplitterFigure client:visible spread="channels" />
+  </Figure>
+
+  <Step id="rgb-stack" state={{ r: true, g: true, b: true, mode: 'tint' }}>
+    A color pixel is not one number but three: how much *red*, *green*, and *blue* light it emits. Stack a red grid, a green grid, and a blue grid on top of each other and your eye blends them into full color.
+  </Step>
+
+  <Step id="drop-red" state={{ r: false, g: true, b: true, mode: 'gray' }}>
+    Split the planes apart in grayscale intensity and surprises appear. Look at the red plane: the green hills are nearly black because foliage reflects very little red light. Drop the red channel from the recombination and the yellow sun turns cyan-green while the hills barely change.
+
+    Yellow pixels are bright in both R and G and dark in B — which is why a naive redness threshold segments fruit or skin but misses leaves.
+
+    <Callout kind="note" title="Practical gotcha: BGR vs RGB">
+      OpenCV loads images in `BGR` channel order rather than `RGB`. A swapped-channel bug turns blue skies orange — always verify channel order before passing images to a model.
+    </Callout>
+  </Step>
+
+  <Step id="color-spaces" state={{ r: true, g: true, b: true, mode: 'tint' }}>
+    Red-green-blue is one way to name a color, but not the only one. The same orange can be a point in the RGB cube, an angle-and-saturation in the HSV cylinder, or a coordinate in a perceptual Lab solid. Each coordinate system exists because it makes some task — picking, compressing, or comparing colors — easier.
+
+    <Depth level="mechanics">
+      `HSV` separates hue from brightness for color thresholding under changing light. `YCbCr` splits luma from chroma so JPEG can subsample color. `CIELab` is engineered so Euclidean distance approximates perceived color difference.
+    </Depth>
+
+    <Depth level="deep">
+      CIELab is derived from CIE XYZ tristimulus values through a cube-root nonlinearity matching human perception. Its axes $L^*$ (lightness), $a^*$ (green–red), and $b^*$ (blue–yellow) make $\Delta E = \|\text{Lab}_1 - \text{Lab}_2\|$ a near-uniform measure of perceived color difference.
+    </Depth>
+  </Step>
+</Spread>
+
+<Predict
+  question="In an 8-bit RGB image, you drop the Blue channel to zero while keeping Red and Green at 255. What color do you see?"
+  options={["Magenta", "Yellow", "Cyan", "Gray"]}
+  answer="Yellow"
+>
+  Additive RGB mixes light, not paint: full Red (255) plus full Green (255) with zero Blue produces bright **Yellow** — just like the sun in Fig. 1.2, which is bright in the R and G planes and dark in B.
+</Predict>
+
+<Remember>
+- **An image is a discrete grid of numbers.** Grayscale stores one value per pixel; color stacks three channel planes of shape $(H, W, 3)$.
+- **Luminance weights green heaviest.** Rec. 601 grayscale uses $0.299 R + 0.587 G + 0.114 B$ to match human sensitivity.
+- **Bit depth sets tonal steps.** Fewer bits mean visible banding across smooth gradients; sRGB gamma allocates 8-bit levels perceptually.
+- **Color spaces are coordinate changes.** RGB is convenient for displays, HSV separates hue, YCbCr enables chroma subsampling, and CIELab matches human perception.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Rafael C. Gonzalez & Richard E. Woods', title: 'Digital Image Processing (4th ed.)', year: '2018', note: 'Ch. 2, Digital image fundamentals' },
+    { author: 'Richard Szeliski', title: 'Computer Vision: Algorithms and Applications (2nd ed.)', year: '2022', note: 'Ch. 2, Image formation & color' },
+    { author: 'IEC 61966-2-1', title: 'Multimedia systems — sRGB default RGB colour space', year: '1999' },
+    { author: 'CIE 15', title: 'Colorimetry — CIELAB & color difference', year: '2004' },
+  ]}
+/>
