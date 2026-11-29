@@ -253,7 +253,7 @@ html:not([data-depth]) [data-depth-block="deep"] {
   margin-top: 32px;
 }
 
-/* ---- Spread (two-column sticky figure left, steps right) ---- */
+/* ---- Spread (two-column: steps left 5fr, sticky figure right 7fr) ---- */
 .kit-spread {
   margin: 72px 0;
   padding-top: 28px;
@@ -269,15 +269,17 @@ html:not([data-depth]) [data-depth-block="deep"] {
   margin: 0 0 24px;
 }
 
-/* Desktop >= 1100px: 7fr figure / 5fr text */
+/* Desktop >= 1100px: text 5fr left / figure 7fr right */
 .kit-spread-grid {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-areas: "steps figure";
   gap: 44px;
   align-items: start;
 }
 
 .kit-spread-figure {
+  grid-area: figure;
   position: sticky;
   top: 86px;
   align-self: start;
@@ -292,6 +294,7 @@ html:not([data-depth]) [data-depth-block="deep"] {
 }
 
 .kit-spread-steps {
+  grid-area: steps;
   display: flex;
   flex-direction: column;
   gap: 32px;
@@ -1111,6 +1114,9 @@ html:not([data-depth]) [data-depth-block="deep"] {
   }
   .kit-spread-grid {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "figure"
+      "steps";
     gap: 20px;
   }
   .kit-spread-figure {

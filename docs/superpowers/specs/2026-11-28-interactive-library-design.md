@@ -4,7 +4,7 @@
 
 ## 1. Intent
 
-VisionLab began as a computer-vision knowledge base: 20 shipped chapters, 37 hand-built widgets, a warm-paper editorial look. The owner wants to turn it into a **library of interactive books** — calm, beautiful, textbook-grade explanations where **the idea is told on the right and shown/manipulated on the left** — and open it up so **other people's agents can pick up a book or a chapter and build it** from written guidelines, contributing through GitHub.
+VisionLab began as a computer-vision knowledge base: 20 shipped chapters, 37 hand-built widgets, a warm-paper editorial look. The owner wants to turn it into a **library of interactive books** — calm, beautiful, textbook-grade explanations where **the idea is told on the left and shown/manipulated on the right** — and open it up so **other people's agents can pick up a book or a chapter and build it** from written guidelines, contributing through GitHub.
 
 Inspiration: *Every Joule* (iamtechartist.com) for the "a book whose diagrams come alive" concept and its *predict → test → prove* rhythm — **without** its weight (no always-on 3D, no animation for its own sake). The *LiveBook* idea (note.com/genaird) for "a book is a workspace, not a frozen object" — realised here as every book also being exportable as an agent-readable pack.
 
@@ -48,7 +48,7 @@ Inspiration: *Every Joule* (iamtechartist.com) for the "a book whose diagrams co
 - B. Keep VisionLab as-is, new sibling site for the other books. Rejected: kit built twice; styles diverge.
 
 ### 4b. Reading format — **decided by owner: book style**
-Two-page **spreads**: sticky figure on the left, prose on the right; the paragraph you're reading drives the figure's state; the reader can always grab the figure. No page-flip skeuomorphism. Existing editorial look (paper, Newsreader, ink) is kept — it already reads as a book.
+Two-page **spreads**: prose on the left, sticky figure on the right; the paragraph you're reading drives the figure's state; the reader can always grab the figure. No page-flip skeuomorphism. Existing editorial look (paper, Newsreader, ink) is kept — it already reads as a book.
 
 ### 4c. Chapter authoring model — *builder's call, proposed*
 1. **MDX prose + `<Spread>/<Step>` + independent figure islands talking over a tiny step bus** ✅ recommended. Prose is plain MDX (writers, reviewers, translators can edit it); each figure is a small island; steps broadcast a JSON state the figure tweens to. Works with Astro's island model (islands can't share React state, so a DOM-event bus is the natural seam).
@@ -88,12 +88,12 @@ The CV regrouping is a proposal (owner may adjust); book ids are stable once pub
 **Library name:** **Qriosity** (owner's choice, 2026-11-28; repo `qriosity`). The CV shelf keeps the name *VisionLab*. The name lives in one constant + the mark.
 
 ### 5.2 Spread engine (the core contract)
-- `Spread.astro` renders a two-column grid: `figure` slot (sticky) left, steps right.
+- `Spread.astro` renders a two-column grid: steps left, `figure` slot (sticky) right.
 - `Step.astro` renders `<section data-step="id" data-spread="sid" data-state='{"heel":15}'>`.
 - A single inline script (shipped once per page) observes steps with `IntersectionObserver` (active band ≈ middle 20% of viewport), records the active step in `window.__spreads[sid]`, and dispatches `CustomEvent('spread:step', {detail:{spread, step, state}})`.
 - Figures call `useSpreadStep<S>(spreadId, initialState)` → `{ state, setState, following, refollow }`. On mount it reads `window.__spreads[sid]` (hydration may happen after the first event). When the reader manipulates the figure, `following=false`; a "↺ Follow text" pill appears; next step entry or pill click re-syncs.
 - Steps change **which state** the figure shows; they never scrub positions continuously with scroll (no scroll-jacking). Process steppers may offer an explicit scrubber control.
-- Responsive: ≥1100px figure 7fr / text 5fr; 760–1099px 1fr/1fr; <760px figure sticky on top at 44vh (collapsible to a 64px strip), text below.
+- Responsive: ≥1100px text 5fr / figure 7fr; 760–1099px 1fr/1fr; <760px figure sticky on top at 44vh (collapsible to a 64px strip), text below.
 
 ### 5.3 Book kit (`src/kit/`)
 Layouts (`LibraryLayout`, `BookLayout`, `ChapterLayout`), spread (`Spread`, `Step`, `useSpreadStep`), figure (`Figure` frame w/ caption + number, `Stage2D` SVG viewport, `PlotKit` axes/curves, controls: `Slider`, `Knob`, `Toggle`, `Segmented`, `DragHandle`, `Readout`, `PlayPause`), prose (`Opening`, `Callout`, `Margin`, `Predict`, `Depth`, `Term`, `Remember`, `Sources`), motion (`tokens.ts`, `useTween`, `useReducedMotion`, `useVisible`, `useSimLoop`). Domain-shared engines (`RayTracer2D`, `HullSection`, `AirfoilGeom`, `ChessBoard`) live in `src/kit/engines/` once two books need them, otherwise in the book's folder.

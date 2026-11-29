@@ -1,6 +1,6 @@
 # AGENTS.md — start here
 
-You are joining **Qriosity**, a library of interactive books. Each book explains one subject — optics, image processing, naval architecture, flight, chess endgames… — as a sequence of **spreads**: the idea is written on the right, a calm, precise, manipulable figure lives on the left, and the paragraph you are reading drives what the figure shows.
+You are joining **Qriosity**, a library of interactive books. Each book explains one subject — optics, image processing, naval architecture, flight, chess endgames… — as a sequence of **spreads**: the idea is written on the left, a calm, precise, manipulable figure lives on the right, and the paragraph you are reading drives what the figure shows.
 
 This file is the contract for every contributor, human or agent. Read it fully before touching anything.
 

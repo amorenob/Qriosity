@@ -8,7 +8,7 @@ Library  /                         shelves of books
     └ Part                         grouping heading only
        └ Chapter /<book>/<chapter>/
           ├ Opening plate          number, title, one-sentence promise, hero figure, depth toggle
-          ├ Spread × 3–8           one figure (left) + 2–6 steps (right)
+          ├ Spread × 3–8           2–6 steps (left) + one figure (right)
           ├ Interlude (optional)   full-width text, no figure (history, a derivation)
           ├ Try it                 Predict → Test → Reveal exercise
           ├ Remember               3–5 bullet takeaways
@@ -28,14 +28,14 @@ A **step** is 1–3 short paragraphs plus the state the figure should show while
 Desktop ≥1100px
 ┌──────────────────────────────────────────────── 1200px max ┐
 │ Book · Part II · Ch. 4                    Depth ○ ● ○      │
-├───────────────────────────────┬────────────────────────────┤
-│                               │  Step 1 ¶¶                 │
-│   FIGURE (sticky, 7fr)        │                            │
-│   top: 86px                   │  Step 2 ¶¶  ← active       │
-│   height: calc(100vh - 110px) │                            │
-│   Fig. 4.2 — caption          │  Step 3 ¶¶     (5fr,       │
-│               ↺ Follow text   │                 ≤ 36rem)   │
-└───────────────────────────────┴────────────────────────────┘
+├────────────────────────────┬───────────────────────────────┤
+│  Step 1 ¶¶                 │                               │
+│                            │   FIGURE (sticky, 7fr)        │
+│  Step 2 ¶¶  ← active       │   top: 86px                   │
+│                            │   height: calc(100vh - 110px) │
+│  Step 3 ¶¶     (5fr,       │   Fig. 4.2 — caption          │
+│                 ≤ 36rem)   │               ↺ Follow text   │
+└────────────────────────────┴───────────────────────────────┘
 
 Tablet 760–1099px: same, 1fr / 1fr, figure controls may wrap below the stage.
 
@@ -47,7 +47,7 @@ Phone <760px
 └──────────────────────┘
 ```
 
-Figure left, text right is fixed library-wide. Do not mirror it per chapter.
+Text left, figure right is fixed library-wide. Do not mirror it per chapter.
 
 ## Files
 
