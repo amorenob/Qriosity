@@ -50,3 +50,16 @@
   definition: "A divisor applied to logits before softmax: low T sharpens the distribution, high T flattens it."
 - term: gelu
   definition: "Gaussian Error Linear Unit, x·Φ(x) — the smooth default of transformers."
+
+- term: pooling
+  definition: "Summarizing each small window of a feature map into one number (max or average) — downsampling plus a dose of translation invariance."
+- term: global average pooling
+  definition: "Average each channel's entire map to a single number — turns any spatial size into a fixed-length vector."
+- term: 1×1 convolution
+  definition: "A conv that looks at one pixel but all channels: pure channel mixing, the cheapest way to grow or shrink depth."
+- term: depthwise convolution
+  definition: "One spatial filter per channel, no channel mixing — the spatial half of a separable conv."
+- term: transposed convolution
+  definition: "A convolution rewired to upsample: each input value stamps a kernel onto a larger output. Also (misleadingly) called deconvolution."
+- term: checkerboard artifacts
+  definition: "Grid-like patterns from transposed convs when kernel size isn't divisible by stride — uneven overlap of the stamped kernels."

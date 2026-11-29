@@ -3,17 +3,167 @@ title: Convolutional building blocks
 part: 1
 order: 3
 summary: >-
-  Multi-channel convolutions, max/average pooling, 1×1 bottlenecks, depthwise-separable convs, and
-  receptive field arithmetic.
+  Every CNN backbone is assembled from half a dozen Lego bricks: standard and separable convs,
+  pooling, strides, dilation, and receptive field arithmetic.
 depths:
   - intuition
-status: planned
+  - mechanics
+  - deep
+status: published
 figures:
-  - PoolingDemo
-  - SeparableConvCost
-  - ReceptiveFieldCalc
-sources: []
-verified: false
+  - PoolingFigure
+  - SeparableConvFigure
+  - ReceptiveFieldFigure
+sources:
+  - "Springenberg et al., Striving for simplicity: the all convolutional net (2015)"
+  - "Luo et al., Understanding the effective receptive field in deep CNNs (2016)"
+  - "Odena, Dumoulin & Olah, Deconvolution and checkerboard artifacts (Distill) (2016)"
+  - "Howard et al., MobileNets: efficient convolutional networks for mobile vision (2017)"
+  - "Liu et al., A ConvNet for the 2020s (ConvNeXt) (2022)"
+verified: true
+readingTime: "12 min"
 ---
 
-Multi-channel convolutions, max/average pooling, 1×1 bottlenecks, depthwise-separable convs, and receptive field arithmetic.
+import { Opening, Spread, Step, Figure, Depth, Term, Callout, Predict, Remember, Sources } from '@kit/astro';
+import PoolingFigure from '@figures/deep-learning-vision/PoolingFigure';
+import SeparableConvFigure from '@figures/deep-learning-vision/SeparableConvFigure';
+import ReceptiveFieldFigure from '@figures/deep-learning-vision/ReceptiveFieldFigure';
+
+<Opening
+  eyebrow="Part 1 · Ch. 3"
+  title="Convolutional building blocks"
+  promise="Every CNN backbone — ResNet, MobileNet, the conv stem of a ViT — is assembled from half a dozen Lego bricks: convs of a few flavors, pooling, strides, dilation. Learn the bricks and their costs, and architecture diagrams stop being wallpaper."
+  readingTime="12 min"
+  status="published"
+  verified={true}
+/>
+
+<Spread id="pooling">
+  <Step state={{ mode: 'max', shifted: false }}>
+    ## A small vocabulary
+
+    The previous chapter ended with the convolution as an idea — small window, shared weights. A real conv *layer* adds the channel dimension: it takes a stack of feature maps in, applies a bank of learned filters, and emits a new stack. Everything else in this chapter is a variation on three questions: how do maps **shrink**, what does a layer **cost**, and how far can one output **see**?
+
+    <Depth level="mechanics">
+      ### The conv layer, fully specified
+
+      A conv layer maps a $C_{\text{in}} \times H \times W$ tensor to $C_{\text{out}} \times H' \times W'$ with a weight tensor of shape $C_{\text{out}} \times C_{\text{in}} \times k \times k$: each output channel has its own $k \times k$ filter *per input channel*, summed over channels. Cost: $k^2 C_{\text{in}} C_{\text{out}}$ params, $k^2 C_{\text{in}} C_{\text{out}} H' W'$ MACs. Output size: $H' = \lfloor(H + 2p - d(k-1) - 1)/s\rfloor + 1$ — the same stride/padding/dilation arithmetic as single-channel convolution, now with channels multiplying everything.
+    </Depth>
+
+    ### Shrinking on purpose
+
+    Networks downsample relentlessly — 224×224 in, 7×7 out — because resolution is expensive and, past a point, uninformative. <Term>Pooling</Term> is the classic shrinker: summarize each little window by its max ("did the feature fire here?") or average.
+  </Step>
+
+  <Step state={{ mode: 'max', shifted: true }}>
+    ### Shift tolerance
+
+    As a bonus, the summary barely changes when the input shifts a pixel — a first taste of the invariance that lets a classifier not care *where* the cat sits. Toggle the 1 px shift in the figure and hover any pooled cell to trace its 2×2 source window.
+
+    <Depth level="mechanics">
+      ### Pooling & strides
+
+      Max pooling propagates gradient only to the argmax input (a hard routing decision); average pooling spreads it evenly. Neither has parameters. A stride-2 conv subsumes pooling — downsampling *and* a learned transform in one layer — which is why modern backbones mostly dropped explicit pooling layers except for the final <Term>global average pooling</Term>, which collapses $C \times H \times W \to C$ and freed classifiers from the giant FC layers of the AlexNet era.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="2×2 stride-2 pooling from a 6×6 feature map to 3×3; toggle 1 px input shift to inspect local translation invariance.">
+    <PoolingFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="separable">
+  <Step state={{ cin: 128, cout: 128, k: 3, hw: 56 }}>
+    ## Splitting the conv in two
+
+    A standard conv does two jobs in one kernel: it looks around in space *and* blends channels. MobileNet's insight was that you can do the jobs separately — first a <Term term="depthwise convolution">per-channel spatial filter</Term>, then a <Term term="1×1 convolution">1×1 channel mixer</Term> — for roughly an eighth of the compute. That arithmetic is the difference between cloud and phone.
+
+    <Depth level="mechanics">
+      ### Separable & grouped convs
+
+      Grouped convolution splits channels into $g$ independent groups (params $\div g$); depthwise is the extreme $g = C_{\text{in}}$. Depthwise+pointwise costs $k^2 C_{\text{in}} + C_{\text{in}} C_{\text{out}}$ against the standard $k^2 C_{\text{in}} C_{\text{out}}$ — a saving factor of
+
+      $$\frac{1}{\frac{1}{C_{\text{out}}} + \frac{1}{k^2}} \;\approx\; k^2$$
+
+      when $C_{\text{out}}$ is large. Notice the split readout: after the split, the *1×1 mixing* dominates the budget, not the spatial filtering.
+    </Depth>
+  </Step>
+
+  <Step state={{ cin: 256, cout: 256, k: 5, hw: 56 }}>
+    <Predict
+      question="In a depthwise-separable 5×5 conv with 256 channels in and out, which half consumes most of the MACs?"
+      options={["The 1×1 pointwise channel mixer", "The 5×5 depthwise spatial filter", "They split 50 / 50"]}
+      answer="The 1×1 pointwise channel mixer"
+    >
+      Pointwise mixing costs $C_{\text{in}} C_{\text{out}} = 256^2 = 65{,}536$ per pixel, whereas 5×5 depthwise costs only $25 \times 256 = 6{,}400$ — over 10× less!
+    </Predict>
+
+    <Depth level="deep">
+      ### The bottleneck pattern
+
+      ResNet's bottleneck block — 1×1 reduce, 3×3 process, 1×1 expand — and MobileNetV2's *inverted* bottleneck (1×1 expand, depthwise 3×3, 1×1 project, with the skip across the *narrow* ends) are the two canonical answers to the same budget question: spend channel capacity where features mix, keep spatial filtering cheap. ConvNeXt (2022) closed the loop by rebuilding ResNet with transformer-era choices — 7×7 depthwise kernels, inverted bottlenecks, LayerNorm — and matching Swin, demonstrating that the building blocks in this chapter, tuned well, remained competitive with attention.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Standard k×k convolution versus depthwise + 1×1 pointwise separable cost (parameters and MACs).">
+    <SeparableConvFigure client:visible />
+  </Figure>
+</Spread>
+
+<Spread id="rf">
+  <Step state={{ presetIndices: [0, 0, 0, 0, 0] }}>
+    ## How far can a unit see?
+
+    A single 3×3 conv sees 3 pixels across. Stack another and the <Term>receptive field</Term> grows to 5 — five plain 3×3 layers only reach 11 pixels.
+
+    <Depth level="mechanics">
+      ### RF arithmetic
+
+      Track two numbers down the stack: the jump $j$ (input pixels between adjacent units at this depth, the product of strides so far) and the receptive field:
+
+      $$r_\ell = r_{\ell-1} + (k - 1) \cdot d \cdot j_{\ell-1}, \qquad j_\ell = j_{\ell-1} \cdot s$$
+    </Depth>
+  </Step>
+
+  <Step state={{ presetIndices: [1, 1, 0, 0, 0] }}>
+    ### Strides and dilation multiply reach
+
+    The fast levers are <Term term="stride">strides</Term> (after a stride-2 layer, every later layer's pixels are worth double — swap the first two layers to stride-2 and the same 5-layer stack jumps from 11 to 31 px!) and <Term>dilation</Term> (spread the kernel's fingers apart for free reach). A unit can't recognize what it can't see, so detectors of big objects live deep, behind strides.
+
+    <Depth level="mechanics">
+      Strides don't enlarge the RF directly — they multiply $j$, so every *subsequent* layer contributes double. Dilation multiplies a layer's own contribution by $d$ with zero parameter cost, which is why semantic-segmentation backbones (DeepLab) swap late strides for dilation: reach without resolution loss.
+
+      ### Going back up
+
+      Dense-prediction tasks must return to full resolution. <Term term="transposed convolution">Transposed convs</Term> learn the upsampling (each input stamps a weighted kernel into the output), but uneven stamp overlap causes <Term>checkerboard artifacts</Term> when $k \bmod s \ne 0$ — the famous Distill diagnosis. The boring fix won: bilinear-resize then 3×3 conv, which is what most modern decoders (and U-Net's better halves) use.
+
+      <Callout kind="note" title="Reading an architecture table">
+        Every backbone spec is these bricks in a column: kernel, stride, channels, repeats. Cross-check any row with the cost figure above and you can audit a paper's FLOPs claim yourself.
+      </Callout>
+    </Depth>
+
+    <Depth level="deep">
+      ### Effective receptive fields
+
+      Luo et al. (2016) measured what input pixels *actually* influence an output unit and found a Gaussian-ish blob occupying a fraction of the theoretical RF — central paths through the network are exponentially more numerous than edge-touching ones. The effective RF grows $\sim \sqrt{\text{depth}}$, shrinks further after training concentrates weights, and explains why nominally "global" deep CNNs still miss long-range context — the gap attention layers were brought in to fill. Practical corollary: don't trust the calculator's number as "what the net sees"; treat it as an upper bound.
+    </Depth>
+  </Step>
+
+  <Figure slot="figure" caption="Interactive receptive-field stack builder: append 3×3, strided, pooled, dilated, or 5×5 layers and watch RF and jump grow.">
+    <ReceptiveFieldFigure client:visible />
+  </Figure>
+</Spread>
+
+<Remember>
+  Pooling and strided convolutions trade spatial resolution for reach and shift tolerance; depthwise-separable convolutions factor spatial filtering from 1×1 channel mixing for ~k² savings; and receptive field grows fast only after strides or dilation.
+</Remember>
+
+<Sources
+  items={[
+    { author: 'Springenberg et al.', title: 'Striving for simplicity: the all convolutional net', year: '2015' },
+    { author: 'Luo et al.', title: 'Understanding the effective receptive field in deep CNNs', year: '2016' },
+    { author: 'Odena, Dumoulin & Olah', title: 'Deconvolution and checkerboard artifacts (Distill)', year: '2016' },
+    { author: 'Howard et al.', title: 'MobileNets: efficient convolutional networks for mobile vision', year: '2017' },
+    { author: 'Liu et al.', title: 'A ConvNet for the 2020s (ConvNeXt)', year: '2022' },
+  ]}
+/>
